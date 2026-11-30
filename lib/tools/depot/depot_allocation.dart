@@ -56,6 +56,37 @@ Map<String?, double> depotAllocationBreakdown({
   return {for (final entry in entries) entry.key: entry.value};
 }
 
+typedef DepotKindGroup = ({
+  DepotHoldingKind kind,
+  double value,
+  List<({DepotHoldingKind kind, double value})> parts,
+});
+
+/// Folds a [DepotHoldingKind.detailed] allocation into its main kinds,
+/// largest first, each with its parts in a fixed order.
+List<DepotKindGroup> depotKindGroups(Map<DepotHoldingKind, double> allocation) {
+  final parts =
+      <DepotHoldingKind, List<({DepotHoldingKind kind, double value})>>{};
+  final totals = <DepotHoldingKind, double>{};
+  for (final MapEntry(key: kind, :value) in allocation.entries) {
+    if (value <= 0) continue;
+    final group = kind.group;
+    totals.update(group, (v) => v + value, ifAbsent: () => value);
+    if (group != kind) {
+      (parts[group] ??= []).add((kind: kind, value: value));
+    }
+  }
+  return [
+    for (final MapEntry(key: kind, :value) in totals.entries)
+      (
+        kind: kind,
+        value: value,
+        parts: (parts[kind] ?? [])
+          ..sort((a, b) => a.kind.index.compareTo(b.kind.index)),
+      ),
+  ]..sort((a, b) => b.value.compareTo(a.value));
+}
+
 /// Value in US assets, looking through funds, and the security value whose
 /// country is known, the base of the USD share.
 ({double usd, double known}) depotUsdExposure({

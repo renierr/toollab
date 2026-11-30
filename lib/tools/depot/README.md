@@ -17,7 +17,7 @@ Only imported statements and the local wishlist are edited here.
 
 | Tab | Shows | Source |
 |---|---|---|
-| Overview | KPIs, value chart, allocation (splitting stocks into dividend and growth, and ETFs/funds into distributing and accumulating), biggest movers, holdings for the selected period and portfolio | `POST /performance` |
+| Overview | KPIs, value chart, allocation by main kind (stocks, ETFs, funds, ETCs, bonds, …), each stock/ETF/fund row followed by its split into with/without dividend or distributing/accumulating, biggest movers, holdings for the selected period and portfolio | `POST /performance` |
 | Allocation | Position-weight donut and list, X-Ray through ETF holdings, ETF overlap, fund running costs, plus region, sector and industry split | Parqet values, onvista, Yahoo Finance and Nasdaq metadata |
 | Dividends | Calendar, missing and upcoming payments, per year and per position | Parqet bookings plus Yahoo Finance for ex-dates and amounts |
 | Retirement | Monte Carlo early-retirement simulation: success rate, earliest retirement age, value fan by age, fixed vs. guardrail withdrawals, when dividends alone cover spending. See [Retirement simulation](#retirement-simulation) | Depot figures, Yahoo Finance index history (MSCI World / S&P 500 price index, monthly since 1985) |
@@ -388,7 +388,8 @@ them.
 1. Header: portfolio, period, active filter and sort, creation and sync time.
 2. KPI box: the overview tiles' main figures without their detail lines, net invested and
    cost basis as two fields.
-3. Value chart (value filled, invested capital dashed) next to the allocation by kind.
+3. Value chart (value filled, invested capital dashed) next to the allocation by main
+   kind, with the income split indented below.
    On **Today** the chart has a single point, so the biggest movers take its place.
 4. Biggest movers: up to five gains and five losses of the period by return percentage,
    as diverging bars the same card the overview shows above the holdings. Both follow

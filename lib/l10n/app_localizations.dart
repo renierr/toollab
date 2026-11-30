@@ -21449,17 +21449,29 @@ abstract class AppLocalizations {
   /// **'Stocks'**
   String get depotKindStocks;
 
-  /// No description provided for @depotKindStockDividend.
+  /// No description provided for @depotKindPartDividend.
   ///
   /// In en, this message translates to:
-  /// **'Dividend stocks'**
-  String get depotKindStockDividend;
+  /// **'With dividend'**
+  String get depotKindPartDividend;
 
-  /// No description provided for @depotKindStockGrowth.
+  /// No description provided for @depotKindPartNoDividend.
   ///
   /// In en, this message translates to:
-  /// **'Stocks (no dividend)'**
-  String get depotKindStockGrowth;
+  /// **'No dividend'**
+  String get depotKindPartNoDividend;
+
+  /// No description provided for @depotKindPartDistributing.
+  ///
+  /// In en, this message translates to:
+  /// **'Distributing'**
+  String get depotKindPartDistributing;
+
+  /// No description provided for @depotKindPartAccumulating.
+  ///
+  /// In en, this message translates to:
+  /// **'Accumulating'**
+  String get depotKindPartAccumulating;
 
   /// No description provided for @depotKindEtf.
   ///
@@ -21472,30 +21484,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ETFs'**
   String get depotKindEtfs;
-
-  /// No description provided for @depotKindEtfDistributing.
-  ///
-  /// In en, this message translates to:
-  /// **'ETFs (distributing)'**
-  String get depotKindEtfDistributing;
-
-  /// No description provided for @depotKindEtfAccumulating.
-  ///
-  /// In en, this message translates to:
-  /// **'ETFs (accumulating)'**
-  String get depotKindEtfAccumulating;
-
-  /// No description provided for @depotKindFundDistributing.
-  ///
-  /// In en, this message translates to:
-  /// **'Funds (distributing)'**
-  String get depotKindFundDistributing;
-
-  /// No description provided for @depotKindFundAccumulating.
-  ///
-  /// In en, this message translates to:
-  /// **'Funds (accumulating)'**
-  String get depotKindFundAccumulating;
 
   /// No description provided for @depotKindEtc.
   ///

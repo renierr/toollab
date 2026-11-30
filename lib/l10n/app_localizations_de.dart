@@ -12146,28 +12146,22 @@ class AppLocalizationsDe extends AppLocalizations {
   String get depotKindStocks => 'Aktien';
 
   @override
-  String get depotKindStockDividend => 'Dividenden-Aktien';
+  String get depotKindPartDividend => 'Mit Dividende';
 
   @override
-  String get depotKindStockGrowth => 'Aktien (ohne Dividende)';
+  String get depotKindPartNoDividend => 'Ohne Dividende';
+
+  @override
+  String get depotKindPartDistributing => 'Ausschüttend';
+
+  @override
+  String get depotKindPartAccumulating => 'Thesaurierend';
 
   @override
   String get depotKindEtf => 'ETF';
 
   @override
   String get depotKindEtfs => 'ETFs';
-
-  @override
-  String get depotKindEtfDistributing => 'ETFs (Ausschüttend)';
-
-  @override
-  String get depotKindEtfAccumulating => 'ETFs (Thesaurierend)';
-
-  @override
-  String get depotKindFundDistributing => 'Fonds (Ausschüttend)';
-
-  @override
-  String get depotKindFundAccumulating => 'Fonds (Thesaurierend)';
 
   @override
   String get depotKindEtc => 'ETC';

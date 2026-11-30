@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:tool_lab/helpers/format_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 
+import 'depot_allocation.dart';
 import 'depot_colors.dart';
 import 'depot_format.dart';
 import 'depot_pdf_style.dart';
@@ -511,8 +512,50 @@ class _ValueChart extends pw.StatelessWidget {
 
 pw.Widget _allocationSection(_Report r) {
   final l10n = r.l10n;
-  final total = r.allocation.values.fold<double>(0, (a, v) => a + v);
-  final entries = r.allocation.entries.where((e) => e.value > 0).toList();
+  final groups = depotKindGroups(r.allocation);
+  final total = groups.fold<double>(0, (a, g) => a + g.value);
+  PdfColor color(DepotHoldingKind kind) {
+    final base = _pdf(DepotColors.kind(kind.group));
+    return kind.isAccumulating
+        ? _tint(base, DepotColors.accumulatingAlpha)
+        : base;
+  }
+
+  pw.Widget row(DepotHoldingKind kind, double value, {bool nested = false}) =>
+      pw.Padding(
+        padding: pw.EdgeInsets.only(
+          left: nested ? 10 : 0,
+          top: nested ? 1 : 1.5,
+          bottom: nested ? 1 : 1.5,
+        ),
+        child: pw.Row(
+          children: [
+            _dot(color(kind)),
+            pw.Expanded(
+              child: _text(
+                nested
+                    ? DepotPortfolioLabels.kindPart(l10n, kind)
+                    : DepotPortfolioLabels.kinds(l10n, kind),
+                color: nested ? _muted : null,
+              ),
+            ),
+            _text(
+              r.format.money(value),
+              right: true,
+              color: nested ? _muted : null,
+            ),
+            pw.SizedBox(
+              width: 42,
+              child: _text(
+                r.format.percent(value / total * 100, signed: false),
+                right: true,
+                color: _muted,
+              ),
+            ),
+          ],
+        ),
+      );
+
   return pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.stretch,
     children: [
@@ -524,40 +567,20 @@ pw.Widget _allocationSection(_Report r) {
           verticalRadius: 3,
           child: pw.Row(
             children: [
-              for (final e in entries)
-                if ((e.value / total * 1000).round() > 0)
+              for (final g in groups)
+                if ((g.value / total * 1000).round() > 0)
                   pw.Expanded(
-                    flex: (e.value / total * 1000).round(),
-                    child: pw.Container(
-                      height: 9,
-                      color: _pdf(DepotColors.kind(e.key)),
-                    ),
+                    flex: (g.value / total * 1000).round(),
+                    child: pw.Container(height: 9, color: color(g.kind)),
                   ),
             ],
           ),
         ),
         pw.SizedBox(height: 6),
-        for (final e in entries)
-          pw.Padding(
-            padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
-            child: pw.Row(
-              children: [
-                _dot(_pdf(DepotColors.kind(e.key))),
-                pw.Expanded(
-                  child: _text(DepotPortfolioLabels.kinds(l10n, e.key)),
-                ),
-                _text(r.format.money(e.value), right: true),
-                pw.SizedBox(
-                  width: 42,
-                  child: _text(
-                    r.format.percent(e.value / total * 100, signed: false),
-                    right: true,
-                    color: _muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        for (final g in groups) ...[
+          row(g.kind, g.value),
+          for (final part in g.parts) row(part.kind, part.value, nested: true),
+        ],
       ],
     ],
   );

@@ -73,7 +73,7 @@ void main() {
     );
   }
 
-  testWidgets('splits stocks and ETFs into 4 detailed allocation rows', (
+  testWidgets('groups the allocation by main kind with income parts below', (
     tester,
   ) async {
     final format = DepotFormat('de', 'EUR');
@@ -91,6 +91,7 @@ void main() {
               DepotHoldingKind.stockDividend: 250,
               DepotHoldingKind.stockGrowth: 140,
               DepotHoldingKind.etfAccumulating: 70,
+              DepotHoldingKind.bond: 30,
             },
             format: format,
             showChart: false,
@@ -98,10 +99,19 @@ void main() {
         ),
       ),
     );
-    expect(find.text('ETFs (Ausschüttend)'), findsOneWidget);
-    expect(find.text('Dividenden-Aktien'), findsOneWidget);
-    expect(find.text('Aktien (ohne Dividende)'), findsOneWidget);
-    expect(find.text('ETFs (Thesaurierend)'), findsOneWidget);
+    final bar = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.child == null,
+    );
+    expect(bar, findsNWidgets(3));
+    expect(find.text(format.money(390)), findsOneWidget);
+    expect(find.text(format.money(330)), findsOneWidget);
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('Aktien'), lessThan(top('Mit Dividende')));
+    expect(top('Mit Dividende'), lessThan(top('Ohne Dividende')));
+    expect(top('Ohne Dividende'), lessThan(top('ETFs')));
+    expect(top('ETFs'), lessThan(top('Ausschüttend')));
+    expect(top('Ausschüttend'), lessThan(top('Thesaurierend')));
+    expect(top('Thesaurierend'), lessThan(top('Anleihen')));
     expect(tester.takeException(), isNull);
   });
 

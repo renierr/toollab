@@ -21,17 +21,24 @@ class DepotColors {
     DepotOverlapLevel.high => AppTheme.statusRed,
   };
 
+  /// Alpha of an accumulating part, so it reads as a shade of its main kind.
+  static const double accumulatingAlpha = 0.45;
+
+  /// A detailed variant takes its main kind's color, faded when accumulating.
   static Color kind(DepotHoldingKind kind) => switch (kind) {
-    DepotHoldingKind.stock ||
-    DepotHoldingKind.stockDividend => AppTheme.accentGreen,
-    DepotHoldingKind.stockGrowth => AppTheme.accentPurple,
-    DepotHoldingKind.etf ||
-    DepotHoldingKind.etfDistributing => AppTheme.accentBlue,
-    DepotHoldingKind.etfAccumulating => AppTheme.accentTeal,
-    DepotHoldingKind.etc => etc,
-    DepotHoldingKind.fund ||
+    DepotHoldingKind.stockDividend ||
+    DepotHoldingKind.stockGrowth ||
+    DepotHoldingKind.etfDistributing ||
+    DepotHoldingKind.etfAccumulating ||
     DepotHoldingKind.fundDistributing ||
-    DepotHoldingKind.fundAccumulating => AppTheme.accentTeal,
+    DepotHoldingKind.fundAccumulating =>
+      kind.isAccumulating
+          ? DepotColors.kind(kind.group).withValues(alpha: accumulatingAlpha)
+          : DepotColors.kind(kind.group),
+    DepotHoldingKind.stock => AppTheme.accentGreen,
+    DepotHoldingKind.etf => AppTheme.accentBlue,
+    DepotHoldingKind.etc => etc,
+    DepotHoldingKind.fund => AppTheme.accentTeal,
     DepotHoldingKind.bond => bond,
     DepotHoldingKind.crypto => AppTheme.accentAmber,
     DepotHoldingKind.commodity => AppTheme.accentAmberLight,

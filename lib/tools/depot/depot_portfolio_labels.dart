@@ -18,15 +18,16 @@ class DepotPortfolioLabels {
   static String kinds(AppLocalizations l10n, DepotHoldingKind kind) =>
       switch (kind) {
         DepotHoldingKind.stock => l10n.depotKindStocks,
-        DepotHoldingKind.stockDividend => l10n.depotKindStockDividend,
-        DepotHoldingKind.stockGrowth => l10n.depotKindStockGrowth,
+        DepotHoldingKind.stockDividend ||
+        DepotHoldingKind.stockGrowth ||
+        DepotHoldingKind.etfDistributing ||
+        DepotHoldingKind.etfAccumulating ||
+        DepotHoldingKind.fundDistributing ||
+        DepotHoldingKind.fundAccumulating =>
+          '${kinds(l10n, kind.group)} (${kindPart(l10n, kind)})',
         DepotHoldingKind.etf => l10n.depotKindEtfs,
-        DepotHoldingKind.etfDistributing => l10n.depotKindEtfDistributing,
-        DepotHoldingKind.etfAccumulating => l10n.depotKindEtfAccumulating,
         DepotHoldingKind.etc => l10n.depotKindEtcs,
         DepotHoldingKind.fund => l10n.depotKindFunds,
-        DepotHoldingKind.fundDistributing => l10n.depotKindFundDistributing,
-        DepotHoldingKind.fundAccumulating => l10n.depotKindFundAccumulating,
         DepotHoldingKind.bond => l10n.depotKindBonds,
         DepotHoldingKind.crypto => l10n.depotAssetCrypto,
         DepotHoldingKind.commodity => l10n.depotAssetCommodity,
@@ -35,6 +36,19 @@ class DepotPortfolioLabels {
         DepotHoldingKind.p2p => l10n.depotAssetP2p,
         DepotHoldingKind.realEstate => l10n.depotAssetRealEstate,
         DepotHoldingKind.other => l10n.depotAssetCustom,
+      };
+
+  /// The income split of a [DepotHoldingKind.detailed] variant, shown under
+  /// its main kind.
+  static String kindPart(AppLocalizations l10n, DepotHoldingKind kind) =>
+      switch (kind) {
+        DepotHoldingKind.stockDividend => l10n.depotKindPartDividend,
+        DepotHoldingKind.stockGrowth => l10n.depotKindPartNoDividend,
+        DepotHoldingKind.etfDistributing ||
+        DepotHoldingKind.fundDistributing => l10n.depotKindPartDistributing,
+        DepotHoldingKind.etfAccumulating ||
+        DepotHoldingKind.fundAccumulating => l10n.depotKindPartAccumulating,
+        _ => kinds(l10n, kind),
       };
 
   static String overlapLevel(AppLocalizations l10n, DepotOverlapLevel level) =>

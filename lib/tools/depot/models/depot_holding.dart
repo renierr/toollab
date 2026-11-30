@@ -93,6 +93,20 @@ enum DepotHoldingKind {
     final other => other,
   };
 
+  /// The kind [detailed] split this one from, itself otherwise.
+  DepotHoldingKind get group => switch (this) {
+    stockDividend || stockGrowth => stock,
+    etfDistributing || etfAccumulating => etf,
+    fundDistributing || fundAccumulating => fund,
+    final other => other,
+  };
+
+  /// The [detailed] variant that pays out nothing.
+  bool get isAccumulating =>
+      this == stockGrowth ||
+      this == etfAccumulating ||
+      this == fundAccumulating;
+
   static DepotHoldingKind of(DepotAssetType type, String name) =>
       switch (type) {
         DepotAssetType.security =>

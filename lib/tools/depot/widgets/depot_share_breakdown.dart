@@ -7,10 +7,14 @@ class DepotShareEntry {
   final double value;
   final Color color;
 
+  /// Split of [value], listed indented below the entry but not in the bar.
+  final List<DepotShareEntry> parts;
+
   const DepotShareEntry({
     required this.label,
     required this.value,
     required this.color,
+    this.parts = const [],
   });
 }
 
@@ -57,34 +61,11 @@ class DepotShareBreakdown extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        for (final entry in entries)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: entry.color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(entry.label, overflow: TextOverflow.ellipsis),
-                ),
-                Text(
-                  format.percent(entry.value / total * 100, signed: false),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.hintColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(format.money(entry.value)),
-              ],
-            ),
-          ),
+        for (final entry in entries) ...[
+          _ShareRow(entry: entry, total: total, format: format),
+          for (final part in entry.parts)
+            _ShareRow(entry: part, total: total, format: format, nested: true),
+        ],
         if (footnote case final footnote?)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -96,6 +77,56 @@ class DepotShareBreakdown extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _ShareRow extends StatelessWidget {
+  final DepotShareEntry entry;
+  final double total;
+  final DepotFormat format;
+  final bool nested;
+
+  const _ShareRow({
+    required this.entry,
+    required this.total,
+    required this.format,
+    this.nested = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hint = theme.textTheme.bodySmall?.copyWith(color: theme.hintColor);
+    final dot = nested ? 7.0 : 10.0;
+    return Padding(
+      padding: EdgeInsets.only(left: nested ? 18 : 0, top: 3, bottom: 3),
+      child: Row(
+        children: [
+          Container(
+            width: dot,
+            height: dot,
+            decoration: BoxDecoration(
+              color: entry.color,
+              shape: BoxShape.circle,
+            ),
+          ),
+          SizedBox(width: nested ? 7 : 8),
+          Expanded(
+            child: Text(
+              entry.label,
+              overflow: TextOverflow.ellipsis,
+              style: nested ? hint : null,
+            ),
+          ),
+          Text(
+            format.percent(entry.value / total * 100, signed: false),
+            style: hint,
+          ),
+          const SizedBox(width: 12),
+          Text(format.money(entry.value), style: nested ? hint : null),
+        ],
+      ),
     );
   }
 }
