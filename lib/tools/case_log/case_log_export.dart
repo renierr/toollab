@@ -44,52 +44,57 @@ class CaseLogExport {
     return cleaned.isEmpty ? 'case_protocol' : cleaned;
   }
 
-  /// Chronological Markdown protocol (oldest first).
+  /// Chronological Markdown protocol (oldest first) with YAML frontmatter.
+  /// Matches [CaseLogImport.parseMarkdown] for lossless round-trips and renders
+  /// cleanly in the built-in Markdown viewer.
   static String buildMarkdown({
     required CaseRecord record,
     required List<CaseEntry> entries,
     required List<CaseAttachment> attachments,
     required AppLocalizations l10n,
   }) {
-    final dateFmt = DateFormat.yMMMd(l10n.localeName);
-    final dtFmt = DateFormat.yMMMd(l10n.localeName).add_Hm();
+    final isoDate = DateFormat('yyyy-MM-dd');
+    final isoDateTime = DateFormat('yyyy-MM-dd HH:mm');
     final chronological = [...entries]
       ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
 
     final buf = StringBuffer()
-      ..writeln('# ${record.title}')
-      ..writeln()
-      ..writeln('- **${l10n.caseLogFieldStatus}:** ${statusLabel(record.status, l10n)}');
+      ..writeln('---')
+      ..writeln('title: ${_yamlScalar(record.title)}')
+      ..writeln('status: ${record.status.name}');
     if (record.contacts.isNotEmpty) {
-      buf.writeln(
-        '- **${l10n.caseLogContacts}:** ${record.contacts.join(', ')}',
-      );
+      buf.writeln('contacts:');
+      for (final c in record.contacts) {
+        buf.writeln('  - ${_yamlScalar(c)}');
+      }
     }
     if (record.reference.isNotEmpty) {
-      buf.writeln('- **${l10n.caseLogFieldReference}:** ${record.reference}');
+      buf.writeln('reference: ${_yamlScalar(record.reference)}');
     }
     if (record.deadline != null) {
-      buf.writeln(
-        '- **${l10n.caseLogFieldDeadline}:** ${dateFmt.format(record.deadline!)}',
-      );
+      buf.writeln('deadline: ${isoDate.format(record.deadline!)}');
     }
-    buf.writeln(
-      '- **${l10n.caseLogPdfGenerated(dtFmt.format(DateTime.now()))}**',
-    );
-    buf.writeln();
+    if (record.nextStep.isNotEmpty) {
+      buf.writeln('next_step: ${_yamlScalar(record.nextStep)}');
+    }
+    if (record.tags.isNotEmpty) {
+      buf.writeln('tags:');
+      for (final t in record.tags) {
+        buf.writeln('  - ${_yamlScalar(t)}');
+      }
+    }
+    buf
+      ..writeln('exported_at: ${isoDateTime.format(DateTime.now())}')
+      ..writeln('---')
+      ..writeln()
+      ..writeln('# ${record.title}')
+      ..writeln();
 
     if (record.summary.isNotEmpty) {
       buf
         ..writeln('## ${l10n.caseLogFieldSummary}')
         ..writeln()
         ..writeln(record.summary)
-        ..writeln();
-    }
-    if (record.nextStep.isNotEmpty) {
-      buf
-        ..writeln('## ${l10n.caseLogFieldNextStep}')
-        ..writeln()
-        ..writeln(record.nextStep)
         ..writeln();
     }
 
@@ -100,15 +105,11 @@ class CaseLogExport {
       buf.writeln('_${l10n.caseLogTimelineEmpty}_');
     } else {
       for (final entry in chronological) {
-        final dir = directionLabel(entry.direction, l10n);
-        final ch = channelLabel(entry.channel, l10n);
         buf.writeln(
-          '### ${dtFmt.format(entry.occurred)} — [$dir · $ch] ${entry.title}',
+          '### ${isoDateTime.format(entry.occurred)} | ${entry.direction.name} | ${entry.channel.name} | ${entry.title}',
         );
         if (entry.participants.isNotEmpty) {
-          buf.writeln(
-            '_${l10n.caseLogEntryParticipants}: ${entry.participants.join(', ')}_',
-          );
+          buf.writeln('Participants: ${entry.participants.join(', ')}');
         }
         if (entry.body.isNotEmpty) {
           buf
@@ -139,6 +140,16 @@ class CaseLogExport {
     }
 
     return buf.toString();
+  }
+
+  static String _yamlScalar(String value) {
+    final clean = value.replaceAll('\r\n', ' ').replaceAll('\n', ' ').trim();
+    if (clean.isEmpty) return '""';
+    final needsQuotes = RegExp(
+      r'[:#\[\]{},&*!|>\x27"%@`]|^[-? ]| $',
+    ).hasMatch(clean);
+    if (!needsQuotes) return clean;
+    return '"${clean.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
   }
 
   /// Chronological PDF protocol (oldest first) suitable as evidence record.

@@ -8703,5 +8703,35 @@
   "caseLogTodoEmpty": "No follow-up todos linked yet",
   "caseLogMarkdownPreview": "Preview",
   "caseLogMarkdownEdit": "Edit",
-  "caseLogToolbarQuote": "Quote"
+  "caseLogToolbarQuote": "Quote",
+  "caseLogImportTitle": "Import from Markdown",
+  "caseLogImportMenu": "Import Markdown",
+  "caseLogImportLoadFile": "Load .md file",
+  "caseLogImportPaste": "Paste clipboard",
+  "caseLogImportButton": "Import case",
+  "caseLogImportInputLabel": "Markdown content",
+  "caseLogImportInputHint": "Paste Markdown with YAML frontmatter here or load a .md file...",
+  "caseLogImportPreviewTitle": "Import preview",
+  "caseLogImportEmptyError": "Paste or load Markdown content first.",
+  "caseLogImportNoTitleError": "Missing title (set `title:` in YAML frontmatter or a `# Title` heading).",
+  "caseLogImportSuccessSnack": "Imported \"{title}\" ({count} entries)",
+  "@caseLogImportSuccessSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caseLogImportGuideTitle": "Format & AI Prompt",
+  "caseLogImportGuideSubtitle": "How to structure Markdown so all fields & timeline entries import cleanly",
+  "caseLogImportCopyPrompt": "Copy AI prompt",
+  "caseLogImportPromptCopied": "AI prompt copied to clipboard",
+  "caseLogImportAiPromptTitle": "Ready-to-use AI prompt",
+  "caseLogImportFormatSummary": "Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).",
+  "markdownPasteAsMarkdown": "Paste Markdown",
+  "markdownPasteEmpty": "Clipboard is empty",
+  "markdownRawSyntax": "Markdown syntax"
 }

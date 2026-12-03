@@ -11,6 +11,7 @@ import 'package:tool_lab/tools/case_log/models/case_record.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_detail_pane.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_detail_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_edit_page.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_import_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_list_pane.dart';
 import 'package:tool_lab/widgets/responsive_layout.dart';
 import 'package:tool_lab/widgets/tool_layout.dart';
@@ -70,6 +71,16 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CaseDetailPage(caseId: record.shortId),
+      ),
+    );
+  }
+
+  Future<void> _openImport(bool splitMode) async {
+    final created = await CaseImportPage.push(context);
+    if (created == null || !mounted || splitMode) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CaseDetailPage(caseId: created.shortId),
       ),
     );
   }
@@ -134,6 +145,22 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
                   : const Icon(Icons.sync),
               tooltip: l10n.coreSyncNow,
               onPressed: state.syncing ? null : _syncNow,
+            ),
+            PopupMenuButton<String>(
+              onSelected: (value) {
+                if (value == 'import') _openImport(split);
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'import',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.file_upload_outlined),
+                    title: Text(l10n.caseLogImportMenu),
+                  ),
+                ),
+              ],
             ),
           ],
           floatingActionButton: FloatingActionButton.extended(

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:tool_lab/helpers/clipboard_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/widgets/markdown_text_editing_controller.dart';
 import 'package:tool_lab/widgets/markdown_view.dart';
 
-/// Multi-line Markdown editor with formatting toolbar and live preview toggle.
+/// Multi-line Markdown editor with formatting toolbar, paste-as-Markdown,
+/// raw syntax toggle and live preview toggle.
 class MarkdownEditorField extends StatefulWidget {
   final MarkdownTextEditingController controller;
   final String label;
@@ -27,6 +29,40 @@ class MarkdownEditorField extends StatefulWidget {
 
 class _MarkdownEditorFieldState extends State<MarkdownEditorField> {
   bool _preview = false;
+
+  void _insertText(String insertion) {
+    final text = widget.controller.text;
+    final sel = widget.controller.selection;
+    final start = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    widget.controller.value = TextEditingValue(
+      text: text.replaceRange(start, end, insertion),
+      selection: TextSelection.collapsed(offset: start + insertion.length),
+    );
+  }
+
+  Future<void> _pasteAsMarkdown() async {
+    final l10n = AppLocalizations.of(context);
+    final md = await ClipboardHelper.getMarkdown();
+    if (!mounted) return;
+    if (md == null || md.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.markdownPasteEmpty)));
+      return;
+    }
+    if (_preview) setState(() => _preview = false);
+    _insertText(md);
+  }
+
+  void _toggleRawSyntax() {
+    setState(() {
+      if (_preview) _preview = false;
+      widget.controller.showRawSource = !widget.controller.showRawSource;
+      // Trigger span rebuild immediately.
+      widget.controller.value = widget.controller.value;
+    });
+  }
 
   void _wrapSelection(String before, String after) {
     final text = widget.controller.text;
@@ -64,31 +100,65 @@ class _MarkdownEditorFieldState extends State<MarkdownEditorField> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final rawMode = widget.controller.showRawSource;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Text(
-                widget.label,
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            Text(
+              widget.label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
             ),
-            TextButton.icon(
-              onPressed: () => setState(() => _preview = !_preview),
-              icon: Icon(
-                _preview ? Icons.edit_outlined : Icons.visibility_outlined,
-                size: 16,
-              ),
-              label: Text(
-                _preview
-                    ? l10n.caseLogMarkdownEdit
-                    : l10n.caseLogMarkdownPreview,
-              ),
+            Wrap(
+              spacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: _pasteAsMarkdown,
+                  icon: const Icon(Icons.content_paste_go_outlined, size: 16),
+                  label: Text(l10n.markdownPasteAsMarkdown),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                Tooltip(
+                  message: l10n.markdownRawSyntax,
+                  child: IconButton(
+                    onPressed: _toggleRawSyntax,
+                    icon: Icon(
+                      Icons.code,
+                      size: 18,
+                      color: rawMode && !_preview
+                          ? widget.accentColor
+                          : scheme.onSurfaceVariant,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _preview = !_preview),
+                  icon: Icon(
+                    _preview ? Icons.edit_outlined : Icons.visibility_outlined,
+                    size: 16,
+                  ),
+                  label: Text(
+                    _preview
+                        ? l10n.caseLogMarkdownEdit
+                        : l10n.caseLogMarkdownPreview,
+                  ),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ],
             ),
           ],
         ),

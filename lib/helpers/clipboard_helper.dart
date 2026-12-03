@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
+import 'package:html2md/html2md.dart' as html2md;
 import 'package:pasteboard/pasteboard.dart';
 import 'package:tool_lab/helpers/debug_log.dart';
 
@@ -25,6 +26,21 @@ class ClipboardHelper {
 
   static Future<void> setText(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
+  }
+
+  /// Reads rich HTML from the clipboard and converts it to Markdown; falls back
+  /// to plain text when no HTML is present.
+  static Future<String?> getMarkdown() async {
+    try {
+      final html = await Pasteboard.html;
+      if (html != null && html.trim().isNotEmpty) {
+        final md = html2md.convert(html).trim();
+        if (md.isNotEmpty) return md;
+      }
+    } catch (_) {
+      // Fall back to plain text on platforms/formats where html paste fails.
+    }
+    return getText();
   }
 
   static Future<Uint8List?> getImagePng() async {

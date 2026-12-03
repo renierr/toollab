@@ -8,6 +8,7 @@ import 'package:tool_lab/l10n/app_localizations_en.dart';
 import 'package:tool_lab/services/database_service.dart';
 import 'package:tool_lab/tools/case_log/case_log_db_helper.dart';
 import 'package:tool_lab/tools/case_log/case_log_export.dart';
+import 'package:tool_lab/tools/case_log/case_log_import.dart';
 import 'package:tool_lab/tools/case_log/case_log_sync_delegate.dart';
 import 'package:tool_lab/tools/case_log/models/case_entry.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
@@ -185,5 +186,121 @@ void main() {
     final loaded = await todoDb.getTask('todo000001');
     expect(loaded?.caseId, 'case000001');
     expect(loaded?.toJson()['caseId'], 'case000001');
+  });
+
+  test('Markdown export round-trips losslessly through CaseLogImport', () {
+    final l10n = AppLocalizationsEn();
+    final t1 = DateTime(2026, 11, 1, 9, 15).millisecondsSinceEpoch;
+    final t2 = DateTime(2026, 11, 5, 14, 30).millisecondsSinceEpoch;
+    final deadline = DateTime(2026, 11, 20).millisecondsSinceEpoch;
+
+    final record = CaseRecord(
+      shortId: 'rt1',
+      title: 'Heating defect: Bedroom',
+      contacts: const ['Hausverwaltung Müller', 'CC: Mieterverein'],
+      reference: 'AZ-2026-441',
+      status: CaseStatus.waiting,
+      summary: 'Waiting for technician.\n\n- [ ] Check temperature log',
+      nextStep: 'Announce rent reduction if no reply',
+      deadlineAt: deadline,
+      tags: const ['housing', 'defect'],
+      createdAt: t1,
+      updatedAt: t2,
+    );
+    final entries = [
+      CaseEntry(
+        shortId: 'e1',
+        caseId: 'rt1',
+        occurredAt: t1,
+        direction: CaseEntryDirection.outgoing,
+        channel: CaseEntryChannel.email,
+        title: 'Initial defect notice',
+        body: 'Requested repair within **14 days**.',
+        participants: const ['Hausverwaltung Müller', 'CC: Mieterverein'],
+        createdAt: t1,
+        updatedAt: t1,
+      ),
+      CaseEntry(
+        shortId: 'e2',
+        caseId: 'rt1',
+        occurredAt: t2,
+        direction: CaseEntryDirection.incoming,
+        channel: CaseEntryChannel.phone,
+        title: 'Callback from management',
+        body: 'Promised plumber visit.',
+        participants: const ['Hausverwaltung Müller'],
+        createdAt: t2,
+        updatedAt: t2,
+      ),
+    ];
+
+    final md = CaseLogExport.buildMarkdown(
+      record: record,
+      entries: entries,
+      attachments: const [],
+      l10n: l10n,
+    );
+    final parsed = CaseLogImport.parseMarkdown(md);
+    expect(parsed.isValid, isTrue);
+    expect(parsed.title, record.title);
+    expect(parsed.status, CaseStatus.waiting);
+    expect(parsed.contacts, record.contacts);
+    expect(parsed.reference, record.reference);
+    expect(parsed.deadlineAt, deadline);
+    expect(parsed.nextStep, record.nextStep);
+    expect(parsed.tags, record.tags);
+    expect(parsed.summary, contains('Check temperature log'));
+    expect(parsed.entries, hasLength(2));
+    expect(parsed.entries[0].direction, CaseEntryDirection.outgoing);
+    expect(parsed.entries[0].channel, CaseEntryChannel.email);
+    expect(parsed.entries[0].participants, [
+      'Hausverwaltung Müller',
+      'CC: Mieterverein',
+    ]);
+    expect(parsed.entries[0].body, contains('**14 days**'));
+    expect(parsed.entries[1].occurredAt, t2);
+  });
+
+  test('CaseLogImport parses German AI-formatted Markdown', () {
+    const sample = '''---
+title: Wasserschaden Bad
+status: frist
+contacts:
+  - Vermieter Schmidt
+  - Hausverwaltung
+reference: Ticket 77
+deadline: 15.12.2026
+next_step: Gutachter anrufen
+---
+
+## Stand
+
+Decke feucht, Trocknungsgerät läuft.
+
+## Verlauf
+
+### 01.12.2026 08:30 | gesendet | mail | Schaden gemeldet
+Empfänger: Vermieter Schmidt, Hausverwaltung
+
+Fotos geschickt.
+
+### 03.12.2026 | empfangen | brief | Bestätigung
+Gutachter kommt nächste Woche.
+''';
+    final parsed = CaseLogImport.parseMarkdown(sample);
+    expect(parsed.isValid, isTrue);
+    expect(parsed.title, 'Wasserschaden Bad');
+    expect(parsed.status, CaseStatus.deadline);
+    expect(parsed.contacts, ['Vermieter Schmidt', 'Hausverwaltung']);
+    expect(parsed.deadlineAt, DateTime(2026, 12, 15).millisecondsSinceEpoch);
+    expect(parsed.entries, hasLength(2));
+    expect(parsed.entries[0].direction, CaseEntryDirection.outgoing);
+    expect(parsed.entries[0].channel, CaseEntryChannel.email);
+    expect(parsed.entries[0].participants, [
+      'Vermieter Schmidt',
+      'Hausverwaltung',
+    ]);
+    expect(parsed.entries[1].direction, CaseEntryDirection.incoming);
+    expect(parsed.entries[1].channel, CaseEntryChannel.letter);
   });
 }

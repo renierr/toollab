@@ -18656,4 +18656,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get caseLogToolbarQuote => 'Quote';
+
+  @override
+  String get caseLogImportTitle => 'Import from Markdown';
+
+  @override
+  String get caseLogImportMenu => 'Import Markdown';
+
+  @override
+  String get caseLogImportLoadFile => 'Load .md file';
+
+  @override
+  String get caseLogImportPaste => 'Paste clipboard';
+
+  @override
+  String get caseLogImportButton => 'Import case';
+
+  @override
+  String get caseLogImportInputLabel => 'Markdown content';
+
+  @override
+  String get caseLogImportInputHint =>
+      'Paste Markdown with YAML frontmatter here or load a .md file...';
+
+  @override
+  String get caseLogImportPreviewTitle => 'Import preview';
+
+  @override
+  String get caseLogImportEmptyError => 'Paste or load Markdown content first.';
+
+  @override
+  String get caseLogImportNoTitleError =>
+      'Missing title (set `title:` in YAML frontmatter or a `# Title` heading).';
+
+  @override
+  String caseLogImportSuccessSnack(String title, int count) {
+    return 'Imported \"$title\" ($count entries)';
+  }
+
+  @override
+  String get caseLogImportGuideTitle => 'Format & AI Prompt';
+
+  @override
+  String get caseLogImportGuideSubtitle =>
+      'How to structure Markdown so all fields & timeline entries import cleanly';
+
+  @override
+  String get caseLogImportCopyPrompt => 'Copy AI prompt';
+
+  @override
+  String get caseLogImportPromptCopied => 'AI prompt copied to clipboard';
+
+  @override
+  String get caseLogImportAiPromptTitle => 'Ready-to-use AI prompt';
+
+  @override
+  String get caseLogImportFormatSummary =>
+      'Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).';
+
+  @override
+  String get markdownPasteAsMarkdown => 'Paste Markdown';
+
+  @override
+  String get markdownPasteEmpty => 'Clipboard is empty';
+
+  @override
+  String get markdownRawSyntax => 'Markdown syntax';
 }

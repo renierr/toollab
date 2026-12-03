@@ -18794,4 +18794,71 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get caseLogToolbarQuote => 'Zitat';
+
+  @override
+  String get caseLogImportTitle => 'Aus Markdown importieren';
+
+  @override
+  String get caseLogImportMenu => 'Markdown importieren';
+
+  @override
+  String get caseLogImportLoadFile => '.md-Datei laden';
+
+  @override
+  String get caseLogImportPaste => 'Zwischenablage einfügen';
+
+  @override
+  String get caseLogImportButton => 'Vorgang importieren';
+
+  @override
+  String get caseLogImportInputLabel => 'Markdown-Inhalt';
+
+  @override
+  String get caseLogImportInputHint =>
+      'Markdown mit YAML-Frontmatter hier einfügen oder .md-Datei laden...';
+
+  @override
+  String get caseLogImportPreviewTitle => 'Import-Vorschau';
+
+  @override
+  String get caseLogImportEmptyError =>
+      'Bitte zuerst Markdown einfügen oder eine Datei laden.';
+
+  @override
+  String get caseLogImportNoTitleError =>
+      'Titel fehlt (`title:` im YAML-Frontmatter oder `# Titel`-Überschrift angeben).';
+
+  @override
+  String caseLogImportSuccessSnack(String title, int count) {
+    return '„$title“ importiert ($count Einträge)';
+  }
+
+  @override
+  String get caseLogImportGuideTitle => 'Format-Erklärung & KI-Prompt';
+
+  @override
+  String get caseLogImportGuideSubtitle =>
+      'So bereitest du deinen Verlauf auf, damit alle Felder & Einträge sauber importiert werden';
+
+  @override
+  String get caseLogImportCopyPrompt => 'KI-Prompt kopieren';
+
+  @override
+  String get caseLogImportPromptCopied => 'KI-Prompt in Zwischenablage kopiert';
+
+  @override
+  String get caseLogImportAiPromptTitle => 'Fertiger Prompt für die KI';
+
+  @override
+  String get caseLogImportFormatSummary =>
+      'Starte die Datei mit YAML-Frontmatter (`---`) für title, status, contacts, reference, deadline, next_step und tags. Den aktuellen Stand unter `## Stand` und jeden chronologischen Eintrag unter `## Verlauf` als `### YYYY-MM-DD HH:MM | typ | kanal | betreff` (optional direkt darunter `Participants: ...`, dann Markdown-Text).';
+
+  @override
+  String get markdownPasteAsMarkdown => 'Markdown einfügen';
+
+  @override
+  String get markdownPasteEmpty => 'Zwischenablage ist leer';
+
+  @override
+  String get markdownRawSyntax => 'Markdown-Syntax';
 }

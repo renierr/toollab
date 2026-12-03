@@ -32745,6 +32745,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quote'**
   String get caseLogToolbarQuote;
+
+  /// No description provided for @caseLogImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from Markdown'**
+  String get caseLogImportTitle;
+
+  /// No description provided for @caseLogImportMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Markdown'**
+  String get caseLogImportMenu;
+
+  /// No description provided for @caseLogImportLoadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Load .md file'**
+  String get caseLogImportLoadFile;
+
+  /// No description provided for @caseLogImportPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste clipboard'**
+  String get caseLogImportPaste;
+
+  /// No description provided for @caseLogImportButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Import case'**
+  String get caseLogImportButton;
+
+  /// No description provided for @caseLogImportInputLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown content'**
+  String get caseLogImportInputLabel;
+
+  /// No description provided for @caseLogImportInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste Markdown with YAML frontmatter here or load a .md file...'**
+  String get caseLogImportInputHint;
+
+  /// No description provided for @caseLogImportPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import preview'**
+  String get caseLogImportPreviewTitle;
+
+  /// No description provided for @caseLogImportEmptyError.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste or load Markdown content first.'**
+  String get caseLogImportEmptyError;
+
+  /// No description provided for @caseLogImportNoTitleError.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing title (set `title:` in YAML frontmatter or a `# Title` heading).'**
+  String get caseLogImportNoTitleError;
+
+  /// No description provided for @caseLogImportSuccessSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported \"{title}\" ({count} entries)'**
+  String caseLogImportSuccessSnack(String title, int count);
+
+  /// No description provided for @caseLogImportGuideTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Format & AI Prompt'**
+  String get caseLogImportGuideTitle;
+
+  /// No description provided for @caseLogImportGuideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to structure Markdown so all fields & timeline entries import cleanly'**
+  String get caseLogImportGuideSubtitle;
+
+  /// No description provided for @caseLogImportCopyPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy AI prompt'**
+  String get caseLogImportCopyPrompt;
+
+  /// No description provided for @caseLogImportPromptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'AI prompt copied to clipboard'**
+  String get caseLogImportPromptCopied;
+
+  /// No description provided for @caseLogImportAiPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-to-use AI prompt'**
+  String get caseLogImportAiPromptTitle;
+
+  /// No description provided for @caseLogImportFormatSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).'**
+  String get caseLogImportFormatSummary;
+
+  /// No description provided for @markdownPasteAsMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste Markdown'**
+  String get markdownPasteAsMarkdown;
+
+  /// No description provided for @markdownPasteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard is empty'**
+  String get markdownPasteEmpty;
+
+  /// No description provided for @markdownRawSyntax.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown syntax'**
+  String get markdownRawSyntax;
 }
 
 class _AppLocalizationsDelegate
