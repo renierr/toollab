@@ -82,10 +82,80 @@ class MarkdownTextEditingController extends TextEditingController {
       );
     }
 
-    return _spanBuilder.buildTextSpan(
+    final span = _spanBuilder.buildTextSpan(
       context: context,
       text: text,
       style: style,
     );
+    if (!withComposing ||
+        !value.isComposingRangeValid ||
+        value.composing.isCollapsed) {
+      return span;
+    }
+    return _applyComposingUnderline(span, value.composing);
+  }
+
+  static TextSpan _applyComposingUnderline(TextSpan root, TextRange composing) {
+    final start = composing.start;
+    final end = composing.end;
+    var offset = 0;
+
+    TextSpan visit(TextSpan span) {
+      final text = span.text;
+      List<TextSpan>? nextChildren;
+      String? nextText = text;
+      var changed = false;
+
+      if (text != null && text.isNotEmpty) {
+        final spanStart = offset;
+        final spanEnd = offset + text.length;
+        offset = spanEnd;
+        if (spanEnd > start && spanStart < end) {
+          final localStart = (start - spanStart).clamp(0, text.length);
+          final localEnd = (end - spanStart).clamp(0, text.length);
+          final baseStyle = span.style ?? const TextStyle();
+          final underlined = baseStyle.merge(
+            const TextStyle(decoration: TextDecoration.underline),
+          );
+          final parts = <TextSpan>[
+            if (localStart > 0)
+              TextSpan(text: text.substring(0, localStart), style: span.style),
+            TextSpan(
+              text: text.substring(localStart, localEnd),
+              style: underlined,
+            ),
+            if (localEnd < text.length)
+              TextSpan(text: text.substring(localEnd), style: span.style),
+          ];
+          if (span.children == null || span.children!.isEmpty) {
+            return parts.length == 1 ? parts.first : TextSpan(children: parts);
+          }
+          nextText = null;
+          nextChildren = [
+            ...parts,
+            for (final child in span.children!)
+              if (child is TextSpan) visit(child),
+          ];
+          changed = true;
+        }
+      }
+
+      if (!changed && span.children != null) {
+        nextChildren = [
+          for (final child in span.children!)
+            if (child is TextSpan) visit(child),
+        ];
+        changed = true;
+      }
+
+      if (!changed) return span;
+      return TextSpan(
+        text: nextText,
+        style: span.style,
+        children: nextChildren,
+      );
+    }
+
+    return visit(root);
   }
 }

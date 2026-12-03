@@ -89,9 +89,7 @@ class MarkdownSpanBuilder {
             baseTextStyle,
             theme,
           );
-        }
-
-        if (styledPart.startsWith('> ')) {
+        } else if (styledPart.startsWith('> ')) {
           final content = styledPart.substring(2);
           lineSpan = _buildBlockquoteLine(
             styledPart,
@@ -99,37 +97,37 @@ class MarkdownSpanBuilder {
             baseTextStyle,
             theme,
           );
-        }
-
-        final bulletMatch = _bullet.firstMatch(styledPart);
-        if (bulletMatch != null) {
-          final prefix = bulletMatch.group(1) ?? '';
-          final marker = bulletMatch.group(2) ?? '';
-          final checkboxVal = bulletMatch.group(3);
-          final content = bulletMatch.group(4) ?? '';
-          lineSpan = _buildListLine(
-            prefix,
-            marker,
-            checkboxVal,
-            content,
-            baseTextStyle,
-            theme,
-          );
-        }
-
-        final orderedMatch = _ordered.firstMatch(styledPart);
-        if (orderedMatch != null) {
-          final prefix = orderedMatch.group(1) ?? '';
-          final marker = orderedMatch.group(2) ?? '';
-          final content = orderedMatch.group(3) ?? '';
-          lineSpan = _buildListLine(
-            prefix,
-            marker,
-            null,
-            content,
-            baseTextStyle,
-            theme,
-          );
+        } else {
+          final bulletMatch = _bullet.firstMatch(styledPart);
+          if (bulletMatch != null) {
+            final prefix = bulletMatch.group(1) ?? '';
+            final marker = bulletMatch.group(2) ?? '';
+            final checkboxVal = bulletMatch.group(3);
+            final content = bulletMatch.group(4) ?? '';
+            lineSpan = _buildListLine(
+              prefix,
+              marker,
+              checkboxVal,
+              content,
+              baseTextStyle,
+              theme,
+            );
+          } else {
+            final orderedMatch = _ordered.firstMatch(styledPart);
+            if (orderedMatch != null) {
+              final prefix = orderedMatch.group(1) ?? '';
+              final marker = orderedMatch.group(2) ?? '';
+              final content = orderedMatch.group(3) ?? '';
+              lineSpan = _buildListLine(
+                prefix,
+                marker,
+                null,
+                content,
+                baseTextStyle,
+                theme,
+              );
+            }
+          }
         }
 
         lineSpan ??= TextSpan(

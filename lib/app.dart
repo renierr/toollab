@@ -23,8 +23,10 @@ import 'package:tool_lab/pages/sync_stats_page.dart';
 import 'package:tool_lab/helpers/temp_file_manager.dart';
 import 'package:tool_lab/services/shortcut_service.dart';
 import 'package:tool_lab/services/foreground_runtime_service.dart';
+import 'package:tool_lab/services/tv_service.dart';
 import 'package:tool_lab/core/app_route_observer.dart';
 import 'package:tool_lab/services/sharing_service.dart';
+import 'package:tool_lab/widgets/focus_outline.dart';
 import 'package:tool_lab/widgets/tv_navigation_scope.dart';
 import 'package:tool_lab/widgets/tool_chooser_dialog.dart';
 import 'package:tool_lab/tools/gps_location_store/gps_info_page.dart';
@@ -305,13 +307,21 @@ class _ToolLabAppState extends State<ToolLabApp> with WidgetsBindingObserver {
       routerConfig: _router,
       builder: (context, child) {
         final content = child ?? const SizedBox.shrink();
+        final stacked = _toolOverlays.isEmpty
+            ? content
+            : Stack(children: [content, ..._toolOverlays]);
+        final tvOff = appState.tvModeSetting == TvMode.off;
+        if (tvOff && KeyboardNavigation.active.value) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && appState.tvModeSetting == TvMode.off) {
+              KeyboardNavigation.active.value = false;
+            }
+          });
+        }
         return LegacyMaterialBridge(
-          child: TvNavigationScope(
-            enabled: appState.tvMode,
-            child: _toolOverlays.isEmpty
-                ? content
-                : Stack(children: [content, ..._toolOverlays]),
-          ),
+          child: tvOff
+              ? stacked
+              : TvNavigationScope(enabled: appState.tvMode, child: stacked),
         );
       },
       debugShowCheckedModeBanner: false,

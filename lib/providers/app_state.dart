@@ -24,6 +24,7 @@ class AppState extends ChangeNotifier {
     _compactMode = _settingsService.getCompactMode();
     _sortBy = _settingsService.getSortBy();
     _syncEnabled = _settingsService.getSyncEnabled();
+    SyncService.setGlobalSyncEnabled(this, _syncEnabled);
     _systemNotificationsEnabled = _settingsService
         .getSystemNotificationsEnabled();
     _lowLatencyAudio = _settingsService.getLowLatencyAudio();
@@ -64,6 +65,7 @@ class AppState extends ChangeNotifier {
   /// destructive actions that mean something different once a server holds a
   /// copy - deleting locally stops being the whole story.
   bool syncsTool(String toolId) =>
+      _syncEnabled &&
       _syncServerUrl.isNotEmpty &&
       isToolSyncEnabled(toolId) &&
       syncCapableTools.any((tool) => tool.id == toolId);
@@ -284,6 +286,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> setSyncEnabled(bool value) async {
     _syncEnabled = value;
+    SyncService.setGlobalSyncEnabled(this, value);
     await _settingsService.setSyncEnabled(value);
     notifyListeners();
   }
@@ -299,6 +302,7 @@ class AppState extends ChangeNotifier {
       }
     }
     _syncEnabled = enabled;
+    SyncService.setGlobalSyncEnabled(this, enabled);
     _syncServerUrl = url;
     _syncUserId = userId;
     await _settingsService.setSyncEnabled(enabled);
@@ -323,16 +327,16 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Central gate for the per-tool switch: every sync path in the app funnels
-  /// through here, including the tools that pass their own delegate instance,
-  /// so a disabled tool can never reach the backend by any route. The treadmill
-  /// Health Connect publisher is deliberately outside that gate.
+  /// Central gate for global and per-tool switches: every sync path in the app
+  /// funnels through here, including the tools that pass their own delegate
+  /// instance, so disabled sync can never reach the backend by any route. The
+  /// treadmill Health Connect publisher is deliberately outside that gate.
   Future<Map<String, int>?> syncWithBackend(
     List<SyncDelegate> requested,
   ) async {
     if (_isSyncing) return null;
 
-    final requestedEnabled = _syncServerUrl.isEmpty
+    final requestedEnabled = (!_syncEnabled || _syncServerUrl.isEmpty)
         ? const <SyncDelegate>[]
         : requested.where((d) => isToolSyncEnabled(d.toolId)).toList();
 
@@ -440,6 +444,7 @@ class AppState extends ChangeNotifier {
     _compactMode = _settingsService.getCompactMode();
     _sortBy = _settingsService.getSortBy();
     _syncEnabled = _settingsService.getSyncEnabled();
+    SyncService.setGlobalSyncEnabled(this, _syncEnabled);
     _systemNotificationsEnabled = _settingsService
         .getSystemNotificationsEnabled();
     _lowLatencyAudio = _settingsService.getLowLatencyAudio();
@@ -449,5 +454,11 @@ class AppState extends ChangeNotifier {
     _syncUserId = _settingsService.getSyncUserId();
     _syncLastSynced = _settingsService.getSyncLastSynced();
     await _loadPersistedState();
+  }
+
+  @override
+  void dispose() {
+    SyncService.clearGlobalSyncEnabled(this);
+    super.dispose();
   }
 }

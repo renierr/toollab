@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/tools/case_log/case_log_state.dart';
@@ -36,8 +37,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
       state.attachSyncHost(appState);
       unawaited(state.load().then((_) {
         if (!mounted) return;
-        if (appState.syncServerUrl.isNotEmpty &&
-            appState.isToolSyncEnabled(CaseLogTool.config.id)) {
+        if (appState.syncsTool(CaseLogTool.config.id)) {
           unawaited(state.syncNow(appState, quiet: true));
         }
       }));
@@ -90,12 +90,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
     final appState = context.read<AppState>();
     final state = context.read<CaseLogState>();
     final messenger = ScaffoldMessenger.of(context);
-    if (!appState.isToolSyncEnabled(CaseLogTool.config.id)) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.coreSyncToolDisabled)),
-      );
-      return;
-    }
+    if (!ToolSyncHelper.ensureCanSync(context, CaseLogTool.config.id)) return;
     final ok = await state.syncNow(appState);
     if (!mounted) return;
     if (!ok) {
@@ -108,7 +103,11 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final state = context.watch<CaseLogState>();
+    final loaded = context.select<CaseLogState, bool>((s) => s.loaded);
+    final syncing = context.select<CaseLogState, bool>((s) => s.syncing);
+    final selectedCaseId = context.select<CaseLogState, String?>(
+      (s) => s.selectedCaseId,
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -118,9 +117,9 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
         // screens, push the detail page once automatically.
         if (!split &&
             !_openedInitialNarrow &&
-            state.loaded &&
-            state.selectedCaseId != null) {
-          final id = state.selectedCaseId!;
+            loaded &&
+            selectedCaseId != null) {
+          final id = selectedCaseId;
           _openedInitialNarrow = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;
@@ -136,7 +135,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
           title: CaseLogTool.config.localizedName(l10n),
           actions: [
             IconButton(
-              icon: state.syncing
+              icon: syncing
                   ? const SizedBox(
                       width: 18,
                       height: 18,
@@ -144,7 +143,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
                     )
                   : const Icon(Icons.sync),
               tooltip: l10n.coreSyncNow,
-              onPressed: state.syncing ? null : _syncNow,
+              onPressed: syncing ? null : _syncNow,
             ),
             PopupMenuButton<String>(
               onSelected: (value) {
@@ -181,8 +180,8 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
                     ),
                     const VerticalDivider(width: 1),
                     Expanded(
-                      child: state.selectedCaseId != null
-                          ? CaseDetailPane(caseId: state.selectedCaseId!)
+                      child: selectedCaseId != null
+                          ? CaseDetailPane(caseId: selectedCaseId)
                           : _EmptyDetailPlaceholder(
                               hint: l10n.caseLogSelectHint,
                             ),

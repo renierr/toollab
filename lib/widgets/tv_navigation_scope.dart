@@ -72,6 +72,7 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
   );
   final ValueNotifier<int> _focusRepaint = ValueNotifier<int>(0);
   bool _keyboardFocusActive = false;
+  bool _postFrameRepaintScheduled = false;
   late final _MoveFocusAction _moveFocus = _MoveFocusAction(
     isTvMode: () => widget.enabled,
     fallbackFocusNode: _fallbackFocusNode,
@@ -125,6 +126,11 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
 
   bool _handleHardwareKey(KeyEvent event) {
     if (event is KeyDownEvent && _isNavigationKey(event.logicalKey)) {
+      if (!widget.enabled &&
+          event.logicalKey != LogicalKeyboardKey.tab &&
+          _isPrimaryFocusEditingText()) {
+        return false;
+      }
       if (!_keyboardFocusActive) {
         _keyboardFocusActive = true;
         _publishKeyboardNavigation();
@@ -132,6 +138,13 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
       }
     }
     return false;
+  }
+
+  static bool _isPrimaryFocusEditingText() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    return ctx != null &&
+        ctx.mounted &&
+        ctx.findAncestorStateOfType<EditableTextState>() != null;
   }
 
   static bool _isNavigationKey(LogicalKeyboardKey key) =>
@@ -148,25 +161,47 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
     if (!widget.enabled && _keyboardFocusActive) {
       _keyboardFocusActive = false;
       _publishKeyboardNavigation();
-      _triggerFocusRepaint();
+      _focusRepaint.value++;
     }
   }
 
   void _triggerFocusRepaint() {
     if (!mounted) return;
+    if (!widget.enabled && !_keyboardFocusActive) return;
     _focusRepaint.value++;
+    if (_postFrameRepaintScheduled) return;
+    _postFrameRepaintScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusRepaint.value++;
+      _postFrameRepaintScheduled = false;
+      if (mounted && (widget.enabled || _keyboardFocusActive)) {
+        _focusRepaint.value++;
+      }
     });
   }
 
+  bool _shouldRepaintOnScroll(BuildContext? scrollContext) {
+    if (!widget.enabled && !_keyboardFocusActive) return false;
+    // Typing/caret movement inside a TextField scrolls its inner EditableText
+    // without moving the decorated field box.
+    if (scrollContext != null &&
+        scrollContext.mounted &&
+        scrollContext.findAncestorStateOfType<EditableTextState>() != null) {
+      return false;
+    }
+    return true;
+  }
+
   bool _onScrollNotification(ScrollNotification notification) {
-    _focusRepaint.value++;
+    if (_shouldRepaintOnScroll(notification.context)) {
+      _focusRepaint.value++;
+    }
     return false;
   }
 
   bool _onScrollMetricsNotification(ScrollMetricsNotification notification) {
-    _focusRepaint.value++;
+    if (_shouldRepaintOnScroll(notification.context)) {
+      _focusRepaint.value++;
+    }
     return false;
   }
 

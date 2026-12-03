@@ -59,9 +59,7 @@ class _NotesPageState extends State<NotesPage> with DisposeCleanup {
       notesState.loadSort();
       notesState.loadNotes();
 
-      if (appState.syncEnabled &&
-          appState.syncServerUrl.isNotEmpty &&
-          appState.isToolSyncEnabled(NotesTool.config.id)) {
+      if (appState.syncsTool(NotesTool.config.id)) {
         appState
             .syncWithBackend([NotesSyncDelegate()])
             .then((_) {

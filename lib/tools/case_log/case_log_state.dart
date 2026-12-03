@@ -30,6 +30,7 @@ class CaseLogState extends ChangeNotifier {
   String _query = '';
   bool _newestFirst = true;
   bool _disposed = false;
+  int _detailRevision = 0;
 
   Timer? _syncDebounce;
   AppState? _syncHost;
@@ -41,6 +42,7 @@ class CaseLogState extends ChangeNotifier {
   CaseLogFilter get filter => _filter;
   String get query => _query;
   bool get newestFirst => _newestFirst;
+  int get detailRevision => _detailRevision;
 
   List<CaseRecord> get allCases => List.unmodifiable(_cases);
 
@@ -96,13 +98,17 @@ class CaseLogState extends ChangeNotifier {
       result.add(c);
     }
     // Sort: active cases first by urgency (overdue/deadline -> actionNeeded -> waiting -> closed), then latest activity.
+    final ranks = <String, int>{
+      for (final c in result) c.shortId: _sortRank(c, now),
+    };
+    final activities = <String, int>{
+      for (final c in result) c.shortId: _lastActivityAt(c),
+    };
     result.sort((a, b) {
-      final aRank = _sortRank(a, now);
-      final bRank = _sortRank(b, now);
+      final aRank = ranks[a.shortId]!;
+      final bRank = ranks[b.shortId]!;
       if (aRank != bRank) return aRank.compareTo(bRank);
-      final aActivity = _lastActivityAt(a);
-      final bActivity = _lastActivityAt(b);
-      return bActivity.compareTo(aActivity);
+      return activities[b.shortId]!.compareTo(activities[a.shortId]!);
     });
     return result;
   }
@@ -198,6 +204,7 @@ class CaseLogState extends ChangeNotifier {
     if (_selectedCaseId != null && caseById(_selectedCaseId) == null) {
       _selectedCaseId = null;
     }
+    _detailRevision++;
   }
 
   void release() {
@@ -208,6 +215,7 @@ class CaseLogState extends ChangeNotifier {
     _query = '';
     _loaded = false;
     _syncHost = null;
+    _detailRevision++;
     notifyListeners();
   }
 
@@ -231,6 +239,7 @@ class CaseLogState extends ChangeNotifier {
 
   void toggleSortOrder() {
     _newestFirst = !_newestFirst;
+    _detailRevision++;
     notifyListeners();
   }
 
@@ -268,6 +277,7 @@ class CaseLogState extends ChangeNotifier {
     await _db.upsertCase(record);
     _cases.insert(0, record);
     _selectedCaseId = record.shortId;
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
     return record;
@@ -283,6 +293,7 @@ class CaseLogState extends ChangeNotifier {
     } else {
       _cases.insert(0, record);
     }
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
   }
@@ -308,6 +319,7 @@ class CaseLogState extends ChangeNotifier {
     _entriesByCase.remove(caseId);
     _attachmentsByCase.remove(caseId);
     if (_selectedCaseId == caseId) _selectedCaseId = null;
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
   }
@@ -348,6 +360,7 @@ class CaseLogState extends ChangeNotifier {
       final idx = _cases.indexWhere((c) => c.shortId == caseId);
       if (idx >= 0) _cases[idx] = touched;
     }
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
     return entry;
@@ -368,6 +381,7 @@ class CaseLogState extends ChangeNotifier {
     } else {
       _entriesByCase[entry.caseId] = [entry];
     }
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
   }
@@ -384,6 +398,7 @@ class CaseLogState extends ChangeNotifier {
     _entriesByCase[entry.caseId]?.removeWhere(
       (e) => e.shortId == entry.shortId,
     );
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
   }
@@ -424,6 +439,7 @@ class CaseLogState extends ChangeNotifier {
       updatedAt: now,
     );
     (_attachmentsByCase[caseId] ??= []).add(att);
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
     return att;
@@ -437,6 +453,7 @@ class CaseLogState extends ChangeNotifier {
     _attachmentsByCase[attachment.caseId]?.removeWhere(
       (a) => a.shortId == attachment.shortId,
     );
+    _detailRevision++;
     notifyListeners();
     _scheduleSync();
   }
@@ -454,8 +471,7 @@ class CaseLogState extends ChangeNotifier {
   /// Returns false when sync is not configured or disabled for this tool.
   Future<bool> syncNow(AppState appState, {bool quiet = false}) async {
     if (_syncing) return true;
-    if (appState.syncServerUrl.isEmpty ||
-        !appState.isToolSyncEnabled(CaseLogTool.config.id)) {
+    if (!appState.syncsTool(CaseLogTool.config.id)) {
       return false;
     }
     _syncing = true;

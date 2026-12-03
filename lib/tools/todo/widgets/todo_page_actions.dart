@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/tools/todo/config.dart';
 import 'package:tool_lab/tools/todo/todo_state.dart';
 import 'package:tool_lab/tools/todo/todo_view.dart';
 import 'package:tool_lab/tools/todo/widgets/todo_settings_sheet.dart';
@@ -108,6 +110,9 @@ class _SyncButton extends StatelessWidget {
       onPressed: syncing
           ? null
           : () async {
+              if (!ToolSyncHelper.ensureCanSync(context, TodoTool.config.id)) {
+                return;
+              }
               final messenger = ScaffoldMessenger.of(context);
               final state = context.read<TodoState>();
               final configured = await state.syncNow();

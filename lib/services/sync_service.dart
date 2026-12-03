@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:http/http.dart' as http;
 import 'app_http_client.dart';
+import 'database_service.dart';
 
 /// Interface for individual tool databases/stores to integrate with the sync engine.
 abstract class SyncDelegate {
@@ -287,6 +288,48 @@ class SyncService {
     return result;
   }
 
+  static Object? _globalSyncOwner;
+  static bool? _globalSyncEnabled;
+
+  /// Mirrors the active [AppState.syncEnabled] synchronously so direct callers
+  /// of [SyncService] cannot bypass the global switch even mid-toggle.
+  static void setGlobalSyncEnabled(Object owner, bool enabled) {
+    _globalSyncOwner = owner;
+    _globalSyncEnabled = enabled;
+  }
+
+  static void clearGlobalSyncEnabled(Object owner) {
+    if (identical(_globalSyncOwner, owner)) {
+      _globalSyncOwner = null;
+      _globalSyncEnabled = null;
+    }
+  }
+
+  static Future<void> _requireSyncAllowed(String toolId) async {
+    final override = _globalSyncEnabled;
+    if (override != null) {
+      if (!override) {
+        throw StateError('Global cloud sync is disabled');
+      }
+    } else {
+      final stored = await DatabaseService.instance.getSetting(
+        '_app',
+        'sync_enabled',
+      );
+      if (stored == 'false' ||
+          (stored != 'true' && DatabaseService.instance.dbPathOverride == null)) {
+        throw StateError('Global cloud sync is disabled');
+      }
+    }
+    final toolStored = await DatabaseService.instance.getSetting(
+      toolId,
+      DatabaseService.toolSyncEnabledKey,
+    );
+    if (!DatabaseService.isToolSyncEnabled(toolStored)) {
+      throw StateError('Sync is disabled for $toolId');
+    }
+  }
+
   /// Fetches records by id outside a sync run, for data a device keeps on the
   /// server only. Blobs come back unwrapped, like in [SyncDelegate.savePulledRecord].
   static Future<Map<String, Map<String, dynamic>>> pullRecords({
@@ -296,6 +339,7 @@ class SyncService {
     required List<String> ids,
     Duration timeout = const Duration(seconds: 90),
   }) async {
+    await _requireSyncAllowed(toolId);
     final sanitizedUrl = baseUrl.endsWith('/')
         ? baseUrl.substring(0, baseUrl.length - 1)
         : baseUrl;
@@ -332,6 +376,7 @@ class SyncService {
     required SyncDelegate delegate,
     bool backendAlreadyChecked = false,
   }) async {
+    await _requireSyncAllowed(delegate.toolId);
     if (!await delegate.isReadyToSync()) {
       throw StateError('Tool is not ready to sync');
     }
@@ -345,6 +390,7 @@ class SyncService {
       (delegate as SyncSessionGuard).beginSyncSession();
     }
     Future<void> requireReady() async {
+      await _requireSyncAllowed(delegate.toolId);
       if (!await delegate.isReadyToSync() ||
           (delegate is SyncSessionGuard &&
               !(delegate as SyncSessionGuard).syncSessionValid)) {

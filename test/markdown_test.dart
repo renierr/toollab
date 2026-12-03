@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/widgets/markdown_checkbox.dart';
 import 'package:tool_lab/widgets/markdown_code_block.dart';
+import 'package:tool_lab/widgets/markdown_text_editing_controller.dart';
 import 'package:tool_lab/widgets/markdown_view.dart';
 
 Widget _wrap(String data) => MaterialApp(
@@ -159,5 +160,41 @@ void main() {
 
     expect(find.byType(MarkdownCodeBlock), findsNothing);
     expect(find.textContaining('flutter test'), findsOneWidget);
+  });
+
+  testWidgets('MarkdownTextEditingController preserves composing underline', (
+    WidgetTester tester,
+  ) async {
+    final controller = MarkdownTextEditingController(text: 'Hello **world**');
+    addTearDown(controller.dispose);
+    controller.value = const TextEditingValue(
+      text: 'Hello **world**',
+      composing: TextRange(start: 8, end: 13),
+    );
+    late TextSpan built;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) {
+            built = controller.buildTextSpan(
+              context: context,
+              withComposing: true,
+            );
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    expect(built.toPlainText(), 'Hello **world**');
+    final underlined = <String>[];
+    built.visitChildren((span) {
+      if (span is TextSpan &&
+          span.text != null &&
+          span.style?.decoration == TextDecoration.underline) {
+        underlined.add(span.text!);
+      }
+      return true;
+    });
+    expect(underlined.join(), 'world');
   });
 }

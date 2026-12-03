@@ -88,9 +88,7 @@ class _DepotPageState extends State<DepotPage> with DisposeCleanup {
 
     final appState = context.read<AppState>();
     Future<bool> syncWishlist() async {
-      if (!appState.syncEnabled ||
-          appState.syncServerUrl.isEmpty ||
-          !appState.isToolSyncEnabled(DepotTool.config.id)) {
+      if (!appState.syncsTool(DepotTool.config.id)) {
         return true;
       }
       if (appState.isSyncing) return false;

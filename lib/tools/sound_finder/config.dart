@@ -34,8 +34,7 @@ class SoundFinderTool {
           return SoundFinderState(
             memo: context.read<MemoRecorder>(),
             syncSleepSessions: () async {
-              if (!appState.syncEnabled ||
-                  !appState.syncsTool(SoundFinderTool.config.id)) {
+              if (!appState.syncsTool(SoundFinderTool.config.id)) {
                 return;
               }
               await appState.syncWithBackend([SleepSyncDelegate()]);

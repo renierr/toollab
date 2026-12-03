@@ -10,6 +10,7 @@ import 'package:tool_lab/helpers/clipboard_helper.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
 import 'package:tool_lab/helpers/temp_file_manager.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/widgets/responsive_alert_dialog.dart';
 import 'package:tool_lab/widgets/tool_layout.dart';
@@ -52,9 +53,7 @@ class _SignaturesPageState extends State<SignaturesPage>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final appState = context.read<AppState>();
-      if (appState.syncEnabled &&
-          appState.syncServerUrl.isNotEmpty &&
-          appState.isToolSyncEnabled(SignaturesTool.config.id)) {
+      if (appState.syncsTool(SignaturesTool.config.id)) {
         appState
             .syncWithBackend([SignaturesSyncDelegate()])
             .then((_) {
@@ -153,20 +152,12 @@ class _SignaturesPageState extends State<SignaturesPage>
 
   Future<void> _triggerSync() async {
     final l10n = AppLocalizations.of(context);
-    final appState = context.read<AppState>();
-    if (appState.syncServerUrl.isEmpty) {
-      _toast(l10n.notesSyncConfigureServerUrl);
-      return;
-    }
-    if (!appState.isToolSyncEnabled(SignaturesTool.config.id)) {
-      _toast(l10n.coreSyncToolDisabled);
-      return;
-    }
-
     try {
-      final results = await appState.syncWithBackend([
+      final results = await ToolSyncHelper.syncTool(
+        context,
         SignaturesSyncDelegate(),
-      ]);
+        onBlocked: _toast,
+      );
       if (results != null) {
         if (mounted) {
           unawaited(context.read<SignaturesState>().refreshSaved());
@@ -177,10 +168,6 @@ class _SignaturesPageState extends State<SignaturesPage>
               results['deleted'] ?? 0,
             ),
           );
-        }
-      } else {
-        if (mounted) {
-          _toast(l10n.notesSyncFailedEmpty);
         }
       }
     } catch (e) {

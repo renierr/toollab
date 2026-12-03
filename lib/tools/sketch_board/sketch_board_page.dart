@@ -9,6 +9,7 @@ import 'package:tool_lab/core/shared_file.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
 import 'package:tool_lab/helpers/temp_file_manager.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/helpers/clipboard_helper.dart';
@@ -64,9 +65,7 @@ class _SketchBoardPageState extends State<SketchBoardPage>
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final appState = context.read<AppState>();
-      if (appState.syncEnabled &&
-          appState.syncServerUrl.isNotEmpty &&
-          appState.isToolSyncEnabled(SketchBoardTool.config.id)) {
+      if (appState.syncsTool(SketchBoardTool.config.id)) {
         appState
             .syncWithBackend([SketchBoardSyncDelegate()])
             .then((_) {
@@ -458,19 +457,12 @@ class _SketchBoardPageState extends State<SketchBoardPage>
 
   Future<void> _triggerSync() async {
     final l10n = AppLocalizations.of(context);
-    final appState = context.read<AppState>();
-    if (appState.syncServerUrl.isEmpty) {
-      _toast(l10n.notesSyncConfigureServerUrl);
-      return;
-    }
-    if (!appState.isToolSyncEnabled(SketchBoardTool.config.id)) {
-      _toast(l10n.coreSyncToolDisabled);
-      return;
-    }
     try {
-      final results = await appState.syncWithBackend([
+      final results = await ToolSyncHelper.syncTool(
+        context,
         SketchBoardSyncDelegate(),
-      ]);
+        onBlocked: _toast,
+      );
       if (results != null) {
         if (mounted) {
           unawaited(context.read<SketchBoardState>().refreshSaved());
@@ -482,8 +474,6 @@ class _SketchBoardPageState extends State<SketchBoardPage>
             ),
           );
         }
-      } else if (mounted) {
-        _toast(l10n.notesSyncFailedEmpty);
       }
     } catch (e) {
       if (mounted) _toast(l10n.notesSyncFailed(e.toString()));

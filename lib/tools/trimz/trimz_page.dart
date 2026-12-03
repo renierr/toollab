@@ -31,9 +31,7 @@ class _TrimzPageState extends State<TrimzPage> with DisposeCleanup {
     final state = context.read<TrimzState>();
     final appState = context.read<AppState>();
     Future<bool> sync() async {
-      if (!appState.syncEnabled ||
-          appState.syncServerUrl.isEmpty ||
-          !appState.isToolSyncEnabled(TrimzTool.config.id)) {
+      if (!appState.syncsTool(TrimzTool.config.id)) {
         return true;
       }
       if (appState.isSyncing) return false;

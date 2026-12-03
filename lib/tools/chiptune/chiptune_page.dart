@@ -14,6 +14,7 @@ import 'package:tool_lab/core/app_route_observer.dart';
 import 'package:tool_lab/core/shared_file.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/services/sync_service.dart';
@@ -412,11 +413,11 @@ class _ChiptunePageState extends State<ChiptunePage>
 
   Future<void> _runSync({bool showFeedback = true}) async {
     final appState = context.read<AppState>();
-    if (!appState.syncEnabled || appState.syncServerUrl.isEmpty) return;
-    if (!appState.isToolSyncEnabled(ChiptuneTool.config.id)) {
-      if (showFeedback) {
-        _showSnack(AppLocalizations.of(context).coreSyncToolDisabled);
-      }
+    if (!ToolSyncHelper.ensureCanSync(
+      context,
+      ChiptuneTool.config.id,
+      onBlocked: showFeedback ? _showSnack : (_) {},
+    )) {
       return;
     }
     setState(() => _syncing = true);

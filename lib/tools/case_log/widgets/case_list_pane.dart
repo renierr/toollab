@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
@@ -24,11 +26,32 @@ class CaseListPane extends StatefulWidget {
 
 class _CaseListPaneState extends State<CaseListPane> with DisposeCleanup {
   late final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  bool _hasSearchText = false;
 
   @override
   void initState() {
     super.initState();
     onDispose(_searchController.dispose);
+    onDispose(() => _searchDebounce?.cancel());
+  }
+
+  void _onSearchChanged(String value) {
+    final hasText = value.isNotEmpty;
+    if (hasText != _hasSearchText) {
+      setState(() => _hasSearchText = hasText);
+    }
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) context.read<CaseLogState>().setQuery(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    if (_hasSearchText) setState(() => _hasSearchText = false);
+    context.read<CaseLogState>().setQuery('');
   }
 
   @override
@@ -44,17 +67,14 @@ class _CaseListPaneState extends State<CaseListPane> with DisposeCleanup {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: TextField(
             controller: _searchController,
-            onChanged: state.setQuery,
+            onChanged: _onSearchChanged,
             decoration: InputDecoration(
               hintText: l10n.caseLogSearchHint,
               prefixIcon: const Icon(Icons.search, size: 20),
-              suffixIcon: state.query.isNotEmpty
+              suffixIcon: _hasSearchText
                   ? IconButton(
                       icon: const Icon(Icons.close, size: 18),
-                      onPressed: () {
-                        _searchController.clear();
-                        state.setQuery('');
-                      },
+                      onPressed: _clearSearch,
                     )
                   : null,
               isDense: true,

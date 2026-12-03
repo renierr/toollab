@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:tool_lab/helpers/debug_log.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/providers/app_state.dart';
 
@@ -25,8 +26,7 @@ class _SfSleepSyncButtonState extends State<SfSleepSyncButton> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final appState = context.read<AppState>();
-      if (!appState.syncEnabled ||
-          !appState.syncsTool(SoundFinderTool.config.id)) {
+      if (!appState.syncsTool(SoundFinderTool.config.id)) {
         return;
       }
       appState.syncWithBackend([SleepSyncDelegate()]).catchError((Object e) {
@@ -40,10 +40,7 @@ class _SfSleepSyncButtonState extends State<SfSleepSyncButton> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final appState = context.read<AppState>();
-    if (!appState.isToolSyncEnabled(SoundFinderTool.config.id)) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.coreSyncToolDisabled)),
-      );
+    if (!ToolSyncHelper.ensureCanSync(context, SoundFinderTool.config.id)) {
       return;
     }
     setState(() => _syncing = true);

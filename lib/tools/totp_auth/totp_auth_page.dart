@@ -11,6 +11,7 @@ import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:tool_lab/helpers/external_activity.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
 import 'package:tool_lab/helpers/sync_error_message.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/services/sync_service.dart';
@@ -103,9 +104,7 @@ class _TotpAuthPageState extends State<TotpAuthPage>
   Future<void> _autoSync() async {
     final appState = context.read<AppState>();
     final state = context.read<TotpAuthState>();
-    if (!appState.syncEnabled ||
-        appState.syncServerUrl.isEmpty ||
-        !appState.isToolSyncEnabled(TotpAuthTool.config.id)) {
+    if (!appState.syncsTool(TotpAuthTool.config.id)) {
       return;
     }
     try {
@@ -370,6 +369,13 @@ class _TotpAuthPageState extends State<TotpAuthPage>
     final totpState = context.read<TotpAuthState>();
     final l10n = AppLocalizations.of(context);
     if (_syncing || appState.isSyncing) return;
+    if (!ToolSyncHelper.ensureCanSync(
+      context,
+      TotpAuthTool.config.id,
+      onBlocked: (msg) => _snack(msg, error: true),
+    )) {
+      return;
+    }
     setState(() => _syncing = true);
     try {
       final results = await appState.syncWithBackend([TotpSyncDelegate()]);

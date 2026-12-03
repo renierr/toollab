@@ -292,7 +292,8 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final state = context.watch<CaseLogState>();
+    context.select<CaseLogState, int>((s) => s.detailRevision);
+    final state = context.read<CaseLogState>();
     final todoState = context.watch<TodoState>();
     final record = state.caseById(widget.caseId);
     if (record == null) {

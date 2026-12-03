@@ -20,7 +20,7 @@ class SleepCloudAudio {
   factory SleepCloudAudio.fromAppState(AppState app) =>
       SleepCloudAudio((id) async {
         final toolId = SoundFinderTool.config.id;
-        if (!app.syncEnabled || !app.syncsTool(toolId)) return null;
+        if (!app.syncsTool(toolId)) return null;
         final records = await SyncService.pullRecords(
           baseUrl: app.syncServerUrl,
           userId: app.syncUserId,

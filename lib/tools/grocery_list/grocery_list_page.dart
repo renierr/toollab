@@ -14,6 +14,7 @@ import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/tools/chat_ai/chat_ai_state.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
 import 'package:tool_lab/helpers/format_helper.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/widgets/confirm_action_dialog.dart';
 import 'package:tool_lab/widgets/tool_layout.dart';
 import 'package:tool_lab/widgets/tv_file_picker_dialog.dart';
@@ -49,9 +50,7 @@ class _GroceryListPageState extends State<GroceryListPage> with DisposeCleanup {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       listState.loadItems();
 
-      if (appState.syncEnabled &&
-          appState.syncServerUrl.isNotEmpty &&
-          appState.isToolSyncEnabled(GroceryListTool.config.id)) {
+      if (appState.syncsTool(GroceryListTool.config.id)) {
         appState
             .syncWithBackend([GroceryListSyncDelegate()])
             .then((_) {
@@ -360,19 +359,14 @@ class _GroceryListPageState extends State<GroceryListPage> with DisposeCleanup {
   }
 
   Future<void> _onSync() async {
-    final appState = context.read<AppState>();
     final listState = context.read<GroceryListState>();
     final l10n = AppLocalizations.of(context);
-
-    if (!appState.isToolSyncEnabled(GroceryListTool.config.id)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.coreSyncToolDisabled)));
+    if (!ToolSyncHelper.ensureCanSync(context, GroceryListTool.config.id)) {
       return;
     }
 
     try {
-      final results = await appState.syncWithBackend([
+      final results = await context.read<AppState>().syncWithBackend([
         GroceryListSyncDelegate(),
       ]);
       if (results != null) {
@@ -442,7 +436,7 @@ class _GroceryListPageState extends State<GroceryListPage> with DisposeCleanup {
           onExport: _onExport,
           onSync: _onSync,
           isSyncing: appState.isSyncing,
-          hasBackend: appState.syncServerUrl.isNotEmpty,
+          hasBackend: appState.syncEnabled && appState.syncServerUrl.isNotEmpty,
         ),
       ],
       child: Column(

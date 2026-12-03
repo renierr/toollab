@@ -371,8 +371,7 @@ class TotpAuthState extends ChangeNotifier {
     _rotationBusy = true;
     notifyListeners();
     try {
-      if (appState.syncServerUrl.isEmpty ||
-          !appState.isToolSyncEnabled(TotpAuthTool.config.id)) {
+      if (!appState.syncsTool(TotpAuthTool.config.id)) {
         // Without sync there is no backend copy to re-encrypt.
         await _commitPassword(session, newPassword, clearRotation: false);
         return;

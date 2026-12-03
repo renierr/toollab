@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/widgets/tool_layout.dart';
 
@@ -168,7 +169,17 @@ class _RenphoBleProbePageState extends State<RenphoBleProbePage>
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.cloud_sync_outlined),
-          onPressed: state.syncing ? null : state.syncNow,
+          onPressed: state.syncing
+              ? null
+              : () {
+                  if (!ToolSyncHelper.ensureCanSync(
+                    context,
+                    RenphoBleProbeTool.config.id,
+                  )) {
+                    return;
+                  }
+                  state.syncNow();
+                },
         ),
         IconButton(
           tooltip: l10n.renphoReportTooltip,

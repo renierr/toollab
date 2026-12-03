@@ -52,6 +52,7 @@ class _HealthDashboardPageState extends State<HealthDashboardPage>
   /// also what the global switch being off looks like from here.
   Future<void> Function()? _backendSync() {
     final appState = context.read<AppState>();
+    if (!appState.syncsTool(HealthDashboardTool.config.id)) return null;
     final delegates = appState.syncDelegates
         .where((delegate) => delegate.toolId == HealthDashboardTool.config.id)
         .toList();

@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:provider/provider.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
 import 'package:tool_lab/helpers/format_helper.dart';
+import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/widgets/popup_menu_tile.dart';
 import 'package:tool_lab/widgets/tool_back_button.dart';
@@ -190,19 +191,8 @@ class _NotesToolbarState extends State<NotesToolbar> {
 
   Future<void> _triggerSync() async {
     final l10n = AppLocalizations.of(context);
+    if (!ToolSyncHelper.ensureCanSync(context, NotesTool.config.id)) return;
     final appState = context.read<AppState>();
-    if (appState.syncServerUrl.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.notesSyncConfigureServerUrl)));
-      return;
-    }
-    if (!appState.isToolSyncEnabled(NotesTool.config.id)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.coreSyncToolDisabled)));
-      return;
-    }
 
     try {
       final results = await appState.syncWithBackend([NotesSyncDelegate()]);

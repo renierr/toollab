@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -30,14 +32,24 @@ class _CaseImportPageState extends State<CaseImportPage> with DisposeCleanup {
   late final TextEditingController _input = TextEditingController();
   CaseImportResult? _preview;
   bool _importing = false;
+  Timer? _reparseDebounce;
 
   @override
   void initState() {
     super.initState();
     onDispose(_input.dispose);
+    onDispose(() => _reparseDebounce?.cancel());
+  }
+
+  void _scheduleReparse() {
+    _reparseDebounce?.cancel();
+    _reparseDebounce = Timer(const Duration(milliseconds: 200), () {
+      if (mounted) _reparse();
+    });
   }
 
   void _reparse() {
+    _reparseDebounce?.cancel();
     final text = _input.text.trim();
     setState(() {
       _preview = text.isEmpty ? null : CaseLogImport.parseMarkdown(_input.text);
@@ -189,7 +201,7 @@ class _CaseImportPageState extends State<CaseImportPage> with DisposeCleanup {
               controller: _input,
               minLines: 8,
               maxLines: 14,
-              onChanged: (_) => _reparse(),
+              onChanged: (_) => _scheduleReparse(),
               style: theme.textTheme.bodySmall?.copyWith(
                 fontFamily: 'monospace',
               ),
