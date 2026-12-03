@@ -32865,6 +32865,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Markdown syntax'**
   String get markdownRawSyntax;
+
+  /// No description provided for @unsavedChangesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get unsavedChangesTitle;
+
+  /// No description provided for @unsavedChangesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes. Save before leaving?'**
+  String get unsavedChangesMessage;
+
+  /// No description provided for @unsavedChangesDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get unsavedChangesDiscard;
+
+  /// No description provided for @unsavedChangesKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get unsavedChangesKeepEditing;
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,7 @@ import 'package:tool_lab/widgets/markdown_editor_field.dart';
 import 'package:tool_lab/widgets/markdown_text_editing_controller.dart';
 import 'package:tool_lab/widgets/readable_width.dart';
 import 'package:tool_lab/widgets/tv_file_picker_dialog.dart';
+import 'package:tool_lab/widgets/unsaved_changes_dialog.dart';
 
 class PendingCaseAttachment {
   final String name;
@@ -101,25 +103,65 @@ class _CaseEntryEditPageState extends State<CaseEntryEditPage>
   final List<CaseAttachment> _removedAttachments = [];
   final List<PendingCaseAttachment> _addedAttachments = [];
   String? _titleError;
+  late final String _initialTitle;
+  late final String _initialBody;
+  late final CaseEntryDirection _initialDirection;
+  late final CaseEntryChannel _initialChannel;
+  late final DateTime _initialOccurredAt;
+  late final List<String> _initialParticipants;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _title = TextEditingController(text: e?.title ?? widget.initialTitle ?? '');
+    _initialTitle = e?.title ?? widget.initialTitle ?? '';
+    _initialBody = e?.body ?? '';
+    _initialDirection = e?.direction ?? CaseEntryDirection.outgoing;
+    _initialChannel = e?.channel ?? CaseEntryChannel.email;
+    _initialOccurredAt = e?.occurred ?? DateTime.now();
+    _initialParticipants = [...?e?.participants];
+    _title = TextEditingController(text: _initialTitle);
     _body = MarkdownTextEditingController(
-      text: e?.body ?? '',
+      text: _initialBody,
       accentColor: AppTheme.accentAmberLight,
     );
     _participantInput = TextEditingController();
-    _direction = e?.direction ?? CaseEntryDirection.outgoing;
-    _channel = e?.channel ?? CaseEntryChannel.email;
-    _occurredAt = e?.occurred ?? DateTime.now();
-    _participants = [...?e?.participants];
+    _direction = _initialDirection;
+    _channel = _initialChannel;
+    _occurredAt = _initialOccurredAt;
+    _participants = [..._initialParticipants];
     _keptAttachments = [...widget.existingAttachments];
     onDispose(_title.dispose);
     onDispose(_body.dispose);
     onDispose(_participantInput.dispose);
+  }
+
+  bool get _hasChanges =>
+      _title.text != _initialTitle ||
+      _body.text != _initialBody ||
+      _participantInput.text.trim().isNotEmpty ||
+      _direction != _initialDirection ||
+      _channel != _initialChannel ||
+      _occurredAt != _initialOccurredAt ||
+      !listEquals(_participants, _initialParticipants) ||
+      _addedAttachments.isNotEmpty ||
+      _removedAttachments.isNotEmpty;
+
+  Future<void> _handleBack() async {
+    if (!_hasChanges) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final action = await UnsavedChangesDialog.show(context);
+    if (!mounted) return;
+    switch (action) {
+      case UnsavedChangesAction.discard:
+        Navigator.of(context).pop();
+      case UnsavedChangesAction.save:
+        _submit();
+      case UnsavedChangesAction.keepEditing:
+        break;
+    }
   }
 
   void _toggleParticipant(String contact) {
@@ -243,7 +285,12 @@ class _CaseEntryEditPageState extends State<CaseEntryEditPage>
         if (!widget.suggestedContacts.contains(p)) p,
     ];
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(
           widget.existing == null
@@ -469,6 +516,7 @@ class _CaseEntryEditPageState extends State<CaseEntryEditPage>
           ],
         ),
       ),
+    ),
     );
   }
 }

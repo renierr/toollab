@@ -3,7 +3,10 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:tool_lab/l10n/app_localization_delegates.dart';
+import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/l10n/app_localizations_en.dart';
 import 'package:tool_lab/services/database_service.dart';
 import 'package:tool_lab/tools/case_log/case_log_db_helper.dart';
@@ -12,6 +15,8 @@ import 'package:tool_lab/tools/case_log/case_log_import.dart';
 import 'package:tool_lab/tools/case_log/case_log_sync_delegate.dart';
 import 'package:tool_lab/tools/case_log/models/case_entry.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_edit_page.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_entry_edit_page.dart';
 import 'package:tool_lab/tools/todo/models/todo_task.dart';
 import 'package:tool_lab/tools/todo/todo_db_helper.dart';
 
@@ -302,5 +307,101 @@ Gutachter kommt nächste Woche.
     ]);
     expect(parsed.entries[1].direction, CaseEntryDirection.incoming);
     expect(parsed.entries[1].channel, CaseEntryChannel.letter);
+  });
+
+  testWidgets('CaseEditPage prompts to save or discard unsaved changes on back', (
+    tester,
+  ) async {
+    final l10n = AppLocalizationsEn();
+    CaseEditResult? returned;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                returned = await CaseEditPage.push(context);
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    // Unchanged page pops without a dialog.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+
+    // Reopen, edit title, then press back -> dialog appears.
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Leaking roof');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
+
+    // Keep editing closes dialog and stays on page.
+    await tester.tap(find.text(l10n.unsavedChangesKeepEditing));
+    await tester.pumpAndSettle();
+    expect(find.byType(CaseEditPage), findsOneWidget);
+
+    // Back -> Save pops with the edited result.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(l10n.commonSave),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Open'), findsOneWidget);
+    expect(returned?.title, 'Leaking roof');
+  });
+
+  testWidgets('CaseEntryEditPage prompts and discards changes on back', (
+    tester,
+  ) async {
+    final l10n = AppLocalizationsEn();
+    CaseEntryResult? returned;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () async {
+                returned = await CaseEntryEditPage.push(context);
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Called landlord');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.unsavedChangesDiscard));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open'), findsOneWidget);
+    expect(returned, isNull);
   });
 }

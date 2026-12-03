@@ -18722,4 +18722,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markdownRawSyntax => 'Markdown syntax';
+
+  @override
+  String get unsavedChangesTitle => 'Unsaved changes';
+
+  @override
+  String get unsavedChangesMessage =>
+      'You have unsaved changes. Save before leaving?';
+
+  @override
+  String get unsavedChangesDiscard => 'Discard';
+
+  @override
+  String get unsavedChangesKeepEditing => 'Keep editing';
 }

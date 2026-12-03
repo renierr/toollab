@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
@@ -8,6 +9,7 @@ import 'package:tool_lab/tools/case_log/models/case_record.dart';
 import 'package:tool_lab/widgets/markdown_editor_field.dart';
 import 'package:tool_lab/widgets/markdown_text_editing_controller.dart';
 import 'package:tool_lab/widgets/readable_width.dart';
+import 'package:tool_lab/widgets/unsaved_changes_dialog.dart';
 
 class CaseEditResult {
   final String title;
@@ -55,27 +57,68 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
   late CaseStatus _status;
   DateTime? _deadline;
   String? _titleError;
+  late final String _initialTitle;
+  late final List<String> _initialContacts;
+  late final String _initialReference;
+  late final CaseStatus _initialStatus;
+  late final String _initialSummary;
+  late final String _initialNextStep;
+  late final DateTime? _initialDeadline;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _title = TextEditingController(text: e?.title ?? '');
+    _initialTitle = e?.title ?? '';
+    _initialContacts = [...?e?.contacts];
+    _initialReference = e?.reference ?? '';
+    _initialStatus = e?.status ?? CaseStatus.actionNeeded;
+    _initialSummary = e?.summary ?? '';
+    _initialNextStep = e?.nextStep ?? '';
+    _initialDeadline = e?.deadline;
+    _title = TextEditingController(text: _initialTitle);
     _contactInput = TextEditingController();
-    _reference = TextEditingController(text: e?.reference ?? '');
+    _reference = TextEditingController(text: _initialReference);
     _summary = MarkdownTextEditingController(
-      text: e?.summary ?? '',
+      text: _initialSummary,
       accentColor: AppTheme.accentAmberLight,
     );
-    _nextStep = TextEditingController(text: e?.nextStep ?? '');
-    _contacts = [...?e?.contacts];
-    _status = e?.status ?? CaseStatus.actionNeeded;
-    _deadline = e?.deadline;
+    _nextStep = TextEditingController(text: _initialNextStep);
+    _contacts = [..._initialContacts];
+    _status = _initialStatus;
+    _deadline = _initialDeadline;
     onDispose(_title.dispose);
     onDispose(_contactInput.dispose);
     onDispose(_reference.dispose);
     onDispose(_summary.dispose);
     onDispose(_nextStep.dispose);
+  }
+
+  bool get _hasChanges =>
+      _title.text != _initialTitle ||
+      _contactInput.text.trim().isNotEmpty ||
+      !listEquals(_contacts, _initialContacts) ||
+      _reference.text != _initialReference ||
+      _status != _initialStatus ||
+      _summary.text != _initialSummary ||
+      _nextStep.text != _initialNextStep ||
+      _deadline != _initialDeadline;
+
+  Future<void> _handleBack() async {
+    if (!_hasChanges) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final action = await UnsavedChangesDialog.show(context);
+    if (!mounted) return;
+    switch (action) {
+      case UnsavedChangesAction.discard:
+        Navigator.of(context).pop();
+      case UnsavedChangesAction.save:
+        _submit();
+      case UnsavedChangesAction.keepEditing:
+        break;
+    }
   }
 
   void _addContact() {
@@ -133,7 +176,12 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
     final theme = Theme.of(context);
     final dateFmt = DateFormat.yMMMd(l10n.localeName);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(
           widget.existing == null ? l10n.caseLogNewCase : l10n.caseLogEditCase,
@@ -289,6 +337,7 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
           ],
         ),
       ),
+    ),
     );
   }
 }

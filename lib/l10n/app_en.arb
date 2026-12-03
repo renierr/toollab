@@ -8733,5 +8733,9 @@
   "caseLogImportFormatSummary": "Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).",
   "markdownPasteAsMarkdown": "Paste Markdown",
   "markdownPasteEmpty": "Clipboard is empty",
-  "markdownRawSyntax": "Markdown syntax"
+  "markdownRawSyntax": "Markdown syntax",
+  "unsavedChangesTitle": "Unsaved changes",
+  "unsavedChangesMessage": "You have unsaved changes. Save before leaving?",
+  "unsavedChangesDiscard": "Discard",
+  "unsavedChangesKeepEditing": "Keep editing"
 }

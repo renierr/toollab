@@ -15,6 +15,7 @@ import 'package:tool_lab/tools/case_log/models/case_record.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_status_chip.dart';
 import 'package:tool_lab/widgets/readable_width.dart';
 import 'package:tool_lab/widgets/tv_file_picker_dialog.dart';
+import 'package:tool_lab/widgets/unsaved_changes_dialog.dart';
 
 class CaseImportPage extends StatefulWidget {
   const CaseImportPage({super.key});
@@ -148,6 +149,31 @@ class _CaseImportPageState extends State<CaseImportPage> with DisposeCleanup {
     }
   }
 
+  bool get _hasChanges => _input.text.trim().isNotEmpty && !_importing;
+
+  Future<void> _handleBack() async {
+    if (_importing) return;
+    if (!_hasChanges) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final action = await UnsavedChangesDialog.show(
+      context,
+      canSave: _preview?.isValid ?? false,
+      saveLabel: l10n.caseLogImportButton,
+    );
+    if (!mounted) return;
+    switch (action) {
+      case UnsavedChangesAction.discard:
+        Navigator.of(context).pop();
+      case UnsavedChangesAction.save:
+        await _import();
+      case UnsavedChangesAction.keepEditing:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -156,7 +182,12 @@ class _CaseImportPageState extends State<CaseImportPage> with DisposeCleanup {
     final canImport = !_importing && (_preview?.isValid ?? false);
     final promptText = CaseLogImport.aiPrompt(l10n.localeName);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleBack();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(l10n.caseLogImportTitle),
         actions: [
@@ -284,6 +315,7 @@ class _CaseImportPageState extends State<CaseImportPage> with DisposeCleanup {
           ],
         ),
       ),
+    ),
     );
   }
 }

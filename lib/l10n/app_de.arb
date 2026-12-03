@@ -6861,5 +6861,9 @@
   "caseLogImportFormatSummary": "Starte die Datei mit YAML-Frontmatter (`---`) für title, status, contacts, reference, deadline, next_step und tags. Den aktuellen Stand unter `## Stand` und jeden chronologischen Eintrag unter `## Verlauf` als `### YYYY-MM-DD HH:MM | typ | kanal | betreff` (optional direkt darunter `Participants: ...`, dann Markdown-Text).",
   "markdownPasteAsMarkdown": "Markdown einfügen",
   "markdownPasteEmpty": "Zwischenablage ist leer",
-  "markdownRawSyntax": "Markdown-Syntax"
+  "markdownRawSyntax": "Markdown-Syntax",
+  "unsavedChangesTitle": "Ungespeicherte Änderungen",
+  "unsavedChangesMessage": "Du hast ungespeicherte Änderungen. Vor dem Verlassen speichern?",
+  "unsavedChangesDiscard": "Verwerfen",
+  "unsavedChangesKeepEditing": "Weiter bearbeiten"
 }

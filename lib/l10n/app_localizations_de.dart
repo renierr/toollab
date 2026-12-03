@@ -18861,4 +18861,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get markdownRawSyntax => 'Markdown-Syntax';
+
+  @override
+  String get unsavedChangesTitle => 'Ungespeicherte Änderungen';
+
+  @override
+  String get unsavedChangesMessage =>
+      'Du hast ungespeicherte Änderungen. Vor dem Verlassen speichern?';
+
+  @override
+  String get unsavedChangesDiscard => 'Verwerfen';
+
+  @override
+  String get unsavedChangesKeepEditing => 'Weiter bearbeiten';
 }
