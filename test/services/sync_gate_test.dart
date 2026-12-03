@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:tool_lab/helpers/tool_sync_helper.dart';
 import 'package:tool_lab/l10n/app_localization_delegates.dart';
+import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/l10n/app_localizations_en.dart';
 import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/services/app_http_client.dart';

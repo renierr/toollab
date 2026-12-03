@@ -131,6 +131,7 @@ class ToolLabApp extends StatefulWidget {
 }
 
 class _ToolLabAppState extends State<ToolLabApp> with WidgetsBindingObserver {
+  final GlobalKey _contentKey = GlobalKey();
   StreamSubscription<String>? _shortcutSubscription;
   StreamSubscription<SharedData>? _sharingSubscription;
   String? _lastSharedFilePath;
@@ -307,9 +308,12 @@ class _ToolLabAppState extends State<ToolLabApp> with WidgetsBindingObserver {
       routerConfig: _router,
       builder: (context, child) {
         final content = child ?? const SizedBox.shrink();
-        final stacked = _toolOverlays.isEmpty
-            ? content
-            : Stack(children: [content, ..._toolOverlays]);
+        final stacked = KeyedSubtree(
+          key: _contentKey,
+          child: _toolOverlays.isEmpty
+              ? content
+              : Stack(children: [content, ..._toolOverlays]),
+        );
         final tvOff = appState.tvModeSetting == TvMode.off;
         if (tvOff && KeyboardNavigation.active.value) {
           WidgetsBinding.instance.addPostFrameCallback((_) {

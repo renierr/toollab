@@ -32,6 +32,11 @@ class _CaseListPaneState extends State<CaseListPane> with DisposeCleanup {
   @override
   void initState() {
     super.initState();
+    final initialQuery = context.read<CaseLogState>().query;
+    if (initialQuery.isNotEmpty) {
+      _searchController.text = initialQuery;
+      _hasSearchText = true;
+    }
     onDispose(_searchController.dispose);
     onDispose(() => _searchDebounce?.cancel());
   }
