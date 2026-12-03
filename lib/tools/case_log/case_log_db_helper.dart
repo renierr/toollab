@@ -223,6 +223,27 @@ class CaseLogDbHelper {
   Future<void> upsertEntry(CaseEntry entry, {bool synced = false}) =>
       _upsert(entriesTable, {...entry.toRow(), 'synced': synced ? 1 : 0});
 
+  Future<void> insertCaseWithEntries(
+    CaseRecord record,
+    List<CaseEntry> entries, {
+    bool synced = false,
+  }) async {
+    final db = await _getDb();
+    final syncedFlag = synced ? 1 : 0;
+    await db.transaction((txn) async {
+      await txn.insert(casesTable, {
+        ...record.toRow(),
+        'synced': syncedFlag,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      for (final entry in entries) {
+        await txn.insert(entriesTable, {
+          ...entry.toRow(),
+          'synced': syncedFlag,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+  }
+
   Future<void> insertAttachment({
     required String shortId,
     required String caseId,
@@ -271,6 +292,62 @@ class CaseLogDbHelper {
       where: 'short_id = ?',
       whereArgs: [shortId],
     );
+  }
+
+  Future<void> softDeleteCaseCascade(String caseId) async {
+    final db = await _getDb();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.update(
+        attachmentsTable,
+        {
+          'deleted': 1,
+          'synced': 0,
+          'updated_at': now,
+          'data': null,
+          'thumbnail': null,
+        },
+        where: 'case_id = ? AND deleted = 0',
+        whereArgs: [caseId],
+      );
+      await txn.update(
+        entriesTable,
+        {'deleted': 1, 'synced': 0, 'updated_at': now},
+        where: 'case_id = ? AND deleted = 0',
+        whereArgs: [caseId],
+      );
+      await txn.update(
+        casesTable,
+        {'deleted': 1, 'synced': 0, 'updated_at': now},
+        where: 'short_id = ?',
+        whereArgs: [caseId],
+      );
+    });
+  }
+
+  Future<void> softDeleteEntryCascade(String entryId) async {
+    final db = await _getDb();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.update(
+        attachmentsTable,
+        {
+          'deleted': 1,
+          'synced': 0,
+          'updated_at': now,
+          'data': null,
+          'thumbnail': null,
+        },
+        where: 'entry_id = ? AND deleted = 0',
+        whereArgs: [entryId],
+      );
+      await txn.update(
+        entriesTable,
+        {'deleted': 1, 'synced': 0, 'updated_at': now},
+        where: 'short_id = ?',
+        whereArgs: [entryId],
+      );
+    });
   }
 
   Future<List<CaseLogSyncRecord>> getSyncRecords() async {

@@ -145,6 +145,12 @@ class CaseCard extends StatelessWidget {
                         ),
                         color: scheme.onSurfaceVariant,
                       ),
+                    for (final tag in record.tags.take(3))
+                      _MetaChip(
+                        icon: Icons.tag,
+                        label: tag,
+                        color: scheme.primary,
+                      ),
                   ],
                 ),
               ],

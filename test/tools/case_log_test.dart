@@ -2,26 +2,37 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:tool_lab/l10n/app_localization_delegates.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/l10n/app_localizations_de.dart';
 import 'package:tool_lab/l10n/app_localizations_en.dart';
+import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/services/database_service.dart';
+import 'package:tool_lab/services/settings_service.dart';
 import 'package:tool_lab/tools/case_log/case_log_db_helper.dart';
 import 'package:tool_lab/tools/case_log/case_log_export.dart';
 import 'package:tool_lab/tools/case_log/case_log_import.dart';
+import 'package:tool_lab/tools/case_log/case_log_page.dart';
+import 'package:tool_lab/tools/case_log/case_log_state.dart';
 import 'package:tool_lab/tools/case_log/case_log_sync_delegate.dart';
+import 'package:tool_lab/tools/case_log/models/case_attachment.dart';
 import 'package:tool_lab/tools/case_log/models/case_entry.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_detail_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_edit_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_entry_edit_page.dart';
 import 'package:tool_lab/tools/todo/models/todo_task.dart';
 import 'package:tool_lab/tools/todo/todo_db_helper.dart';
+import 'package:tool_lab/tools/todo/todo_state.dart';
 
 void main() {
   setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
     await initializeDateFormatting('en');
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
@@ -89,7 +100,10 @@ void main() {
     expect(casePayload?['contacts'], ['Landlord GmbH', 'CC: Tenants Union']);
 
     final entryPayload = await delegate.getLocalRecordData('e_ent0000001');
-    expect(entryPayload?['participants'], ['Landlord GmbH', 'CC: Tenants Union']);
+    expect(entryPayload?['participants'], [
+      'Landlord GmbH',
+      'CC: Tenants Union',
+    ]);
 
     final attPayload = await delegate.getLocalRecordData('a_att0000001');
     expect((attPayload?['data'] as Map)['__type'], 'blob');
@@ -161,7 +175,10 @@ void main() {
       attachments: const [],
       l10n: l10n,
     );
-    expect(md.indexOf('Initial notice'), lessThan(md.indexOf('Landlord replied')));
+    expect(
+      md.indexOf('Initial notice'),
+      lessThan(md.indexOf('Landlord replied')),
+    );
     expect(md, contains('Hausverwaltung'));
 
     final pdfBytes = await CaseLogExport.buildPdf(
@@ -309,64 +326,65 @@ Gutachter kommt nächste Woche.
     expect(parsed.entries[1].channel, CaseEntryChannel.letter);
   });
 
-  testWidgets('CaseEditPage prompts to save or discard unsaved changes on back', (
-    tester,
-  ) async {
-    final l10n = AppLocalizationsEn();
-    CaseEditResult? returned;
+  testWidgets(
+    'CaseEditPage prompts to save or discard unsaved changes on back',
+    (tester) async {
+      final l10n = AppLocalizationsEn();
+      CaseEditResult? returned;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: appLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => Scaffold(
-            body: TextButton(
-              onPressed: () async {
-                returned = await CaseEditPage.push(context);
-              },
-              child: const Text('Open'),
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  returned = await CaseEditPage.push(context);
+                },
+                child: const Text('Open'),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
 
-    // Unchanged page pops without a dialog.
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Open'), findsOneWidget);
+      // Unchanged page pops without a dialog.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
 
-    // Reopen, edit title, then press back -> dialog appears.
-    await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Leaking roof');
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+      // Reopen, edit title, then press back -> dialog appears.
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Leaking roof');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
-    expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
+      expect(find.text(l10n.unsavedChangesTitle), findsOneWidget);
 
-    // Keep editing closes dialog and stays on page.
-    await tester.tap(find.text(l10n.unsavedChangesKeepEditing));
-    await tester.pumpAndSettle();
-    expect(find.byType(CaseEditPage), findsOneWidget);
+      // Keep editing closes dialog and stays on page.
+      await tester.tap(find.text(l10n.unsavedChangesKeepEditing));
+      await tester.pumpAndSettle();
+      expect(find.byType(CaseEditPage), findsOneWidget);
 
-    // Back -> Save pops with the edited result.
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text(l10n.commonSave),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Open'), findsOneWidget);
-    expect(returned?.title, 'Leaking roof');
-  });
+      // Back -> Save pops with the edited result.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(l10n.commonSave),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+      expect(returned?.title, 'Leaking roof');
+    },
+  );
 
   testWidgets('CaseEntryEditPage prompts and discards changes on back', (
     tester,
@@ -404,4 +422,327 @@ Gutachter kommt nächste Woche.
     expect(find.text('Open'), findsOneWidget);
     expect(returned, isNull);
   });
+
+  test('CaseLogExport PDF handles Unicode and multi-page entries', () async {
+    final l10n = AppLocalizationsEn();
+    final t1 = DateTime(2026, 11, 1, 9, 0).millisecondsSinceEpoch;
+    final longBody = List.generate(
+      45,
+      (i) =>
+          'Paragraph ${i + 1}: Mietminderung 150 € — „Heizung defekt“ → Frist läuft.',
+    ).join('\n\n');
+    final record = CaseRecord(
+      shortId: 'pdf_uni',
+      title: 'Heizung: 150 € — „Dringend“',
+      contacts: const ['Hausverwaltung Müller'],
+      summary:
+          '**Stand:** Noch kalt\n\n- [ ] Temperatur messen\n- [x] Gemeldet',
+      tags: const ['wohnung', 'heizung'],
+      createdAt: t1,
+      updatedAt: t1,
+    );
+    final entries = [
+      CaseEntry(
+        shortId: 'e_long',
+        caseId: 'pdf_uni',
+        occurredAt: t1,
+        direction: CaseEntryDirection.outgoing,
+        channel: CaseEntryChannel.email,
+        title: 'Ausführliches Schreiben',
+        body: longBody,
+        createdAt: t1,
+        updatedAt: t1,
+      ),
+    ];
+
+    final pdfBytes = await CaseLogExport.buildPdf(
+      record: record,
+      entries: entries,
+      attachments: const [],
+      loadBytes: (_) async => null,
+      l10n: l10n,
+    );
+    expect(pdfBytes.length, greaterThan(1000));
+    expect(utf8.decode(pdfBytes.sublist(0, 5)), '%PDF-');
+  });
+
+  test(
+    'CaseLogImport parses German directions and ignores fenced headings',
+    () {
+      const md = '''---
+title: Richtungstest
+tags:
+  - mietrecht
+---
+
+## Verlauf
+
+### 01.12.2026 10:00 | termin | vor ort | Begehung
+Besichtigung durchgeführt.
+
+### 02.12.2026 11:00 | interne notiz | other | Überlegung
+```
+### Keine neue Überschrift
+## Auch nicht
+```
+Noch im selben Eintrag.
+
+### 03.12.2026 12:00 | ausgehend | brief | Mahnung
+Frist gesetzt.
+
+### 04.12.2026 13:00 | eingehend | email | Antwort
+Terminvorschlag.
+''';
+      final parsed = CaseLogImport.parseMarkdown(md);
+      expect(parsed.entries, hasLength(4));
+      expect(parsed.entries[0].direction, CaseEntryDirection.call);
+      expect(parsed.entries[1].direction, CaseEntryDirection.note);
+      expect(parsed.entries[1].body, contains('### Keine neue Überschrift'));
+      expect(parsed.entries[1].body, contains('Noch im selben Eintrag.'));
+      expect(parsed.entries[2].direction, CaseEntryDirection.outgoing);
+      expect(parsed.entries[3].direction, CaseEntryDirection.incoming);
+    },
+  );
+
+  test('CaseLogState bulk import, tag search, and cascade delete', () async {
+    final state = CaseLogState();
+    await state.load(force: true);
+    final parsed = CaseLogImport.parseMarkdown('''---
+title: Garantie Laptop
+tags:
+  - elektronik
+  - garantie
+---
+
+## Verlauf
+
+### 2026-11-10 09:00 | outgoing | email | Ticket eröffnet
+Defekter Akku.
+''');
+    final created = await state.importCase(parsed);
+    expect(state.entryCount(created.shortId), 1);
+
+    state.setQuery('elektronik');
+    expect(
+      state.filteredCases.map((c) => c.shortId),
+      contains(created.shortId),
+    );
+    state.setQuery('');
+
+    await state.deleteCase(created.shortId);
+    expect(state.caseById(created.shortId), isNull);
+    final dbEntries = await CaseLogDbHelper.instance.getEntries();
+    expect(dbEntries.where((e) => e.caseId == created.shortId), isEmpty);
+    state.dispose();
+  });
+
+  testWidgets('CaseLogPage narrow tap pushes CaseDetailPage only once', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late CaseLogState caseState;
+    late TodoState todoState;
+    late AppState appState;
+    late CaseRecord created;
+    await tester.runAsync(() async {
+      caseState = CaseLogState();
+      todoState = _StubTodoState();
+      appState = AppState(await SettingsService.init());
+      created = await caseState.createCase(title: 'Single push check');
+      caseState.selectCase(null);
+    });
+
+    final router = GoRouter(
+      routes: [GoRoute(path: '/', builder: (_, _) => const CaseLogPage())],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppState>.value(value: appState),
+          ChangeNotifierProvider<CaseLogState>.value(value: caseState),
+          ChangeNotifierProvider<TodoState>.value(value: todoState),
+        ],
+        child: MaterialApp.router(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Single push check'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CaseDetailPage), findsOneWidget);
+
+    // One back navigation must return straight to CaseLogPage.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(CaseDetailPage), findsNothing);
+    expect(find.byType(CaseLogPage), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await caseState.deleteCase(created.shortId);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    caseState.dispose();
+    todoState.dispose();
+    appState.dispose();
+  });
+
+  test(
+    'CaseLogExport builds AI context and PDF with attachment index',
+    () async {
+      final l10nDe = AppLocalizationsDe();
+      final t1 = DateTime(2026, 11, 1, 9, 0).millisecondsSinceEpoch;
+      final record = CaseRecord(
+        shortId: 'ai1',
+        title: 'Heizung Schlafzimmer',
+        contacts: const ['Hausverwaltung'],
+        reference: 'AZ-99',
+        status: CaseStatus.waiting,
+        summary: 'Mangel gemeldet.',
+        nextStep: 'Nachhaken',
+        createdAt: t1,
+        updatedAt: t1,
+      );
+      final entries = [
+        CaseEntry(
+          shortId: 'ae1',
+          caseId: 'ai1',
+          occurredAt: t1,
+          direction: CaseEntryDirection.outgoing,
+          channel: CaseEntryChannel.email,
+          title: 'Mängelanzeige',
+          body: 'Frist 14 Tage.',
+          createdAt: t1,
+          updatedAt: t1,
+        ),
+      ];
+      final atts = [
+        CaseAttachment(
+          shortId: 'aa1',
+          caseId: 'ai1',
+          entryId: 'ae1',
+          name: 'protokoll.pdf',
+          mimeType: 'application/pdf',
+          size: 12000,
+          createdAt: t1,
+          updatedAt: t1,
+        ),
+        CaseAttachment(
+          shortId: 'aa2',
+          caseId: 'ai1',
+          name: 'mietvertrag.pdf',
+          mimeType: 'application/pdf',
+          size: 45000,
+          createdAt: t1,
+          updatedAt: t1,
+        ),
+      ];
+
+      final ctx = CaseLogExport.buildAiContext(
+        record: record,
+        entries: entries,
+        attachments: atts,
+        l10n: l10nDe,
+      );
+      expect(ctx, contains('Aktueller Vorgangs-Auszug'));
+      expect(ctx, contains('Heizung Schlafzimmer'));
+      expect(ctx, contains('Mängelanzeige'));
+      expect(ctx, contains('protokoll.pdf'));
+
+      final pdfBytes = await CaseLogExport.buildPdf(
+        record: record,
+        entries: entries,
+        attachments: atts,
+        loadBytes: (_) async => null,
+        l10n: l10nDe,
+      );
+      expect(pdfBytes.length, greaterThan(1000));
+      expect(utf8.decode(pdfBytes.sublist(0, 5)), '%PDF-');
+    },
+  );
+
+  test(
+    'CaseLogState.appendToCase deduplicates and preserves omitted fields',
+    () async {
+      final state = CaseLogState();
+      await state.load(force: true);
+      // Entry timestamp includes non-zero seconds to verify minute-granularity dedup.
+      final t1 = DateTime(2026, 11, 1, 9, 15, 42).millisecondsSinceEpoch;
+      final created = await state.createCase(
+        title: 'Append Test',
+        contacts: const ['Vermieter'],
+        status: CaseStatus.waiting,
+        summary: 'Initial summary',
+        tags: const ['wohnung'],
+      );
+      await state.addEntry(
+        caseId: created.shortId,
+        occurredAt: t1,
+        direction: CaseEntryDirection.outgoing,
+        channel: CaseEntryChannel.email,
+        title: 'Erste Mail',
+        body: 'Hallo',
+      );
+
+      // Append snippet without status -> status must stay waiting; duplicate entry skipped.
+      const appendMd = '''---
+contacts:
+  - Mieterverein
+tags:
+  - frist
+next_step: Frist überwachen
+---
+
+## Stand
+
+Aktualisierter Stand.
+
+## Verlauf
+
+### 2026-11-01 09:15 | outgoing | email | Erste Mail
+Wiederholter alter Eintrag.
+
+### 2026-11-05 14:00 | incoming | email | Antwort Vermieter
+Techniker kommt Montag.
+''';
+      final parsed = CaseLogImport.parseMarkdown(appendMd);
+      expect(parsed.hasStatus, isFalse);
+      expect(parsed.hasSummary, isTrue);
+      expect(parsed.hasNextStep, isTrue);
+
+      final res = await state.appendToCase(
+        caseId: created.shortId,
+        parsed: parsed,
+      );
+      expect(res, isNotNull);
+      expect(res!.addedCount, 1);
+      expect(res.skippedCount, 1);
+      expect(res.record.status, CaseStatus.waiting);
+      expect(res.record.summary, 'Aktualisierter Stand.');
+      expect(res.record.nextStep, 'Frist überwachen');
+      expect(res.record.contacts, ['Vermieter', 'Mieterverein']);
+      expect(res.record.tags, ['wohnung', 'frist']);
+      expect(state.entryCount(created.shortId), 2);
+
+      await state.deleteCase(created.shortId);
+      state.dispose();
+    },
+  );
+}
+
+class _StubTodoState extends TodoState {
+  @override
+  bool get loaded => true;
+
+  @override
+  Future<void> load() async {}
 }

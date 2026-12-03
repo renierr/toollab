@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:tool_lab/providers/app_state.dart';
 import 'package:tool_lab/tools/case_log/case_log_db_helper.dart';
+import 'package:tool_lab/tools/case_log/case_log_import.dart';
 import 'package:tool_lab/tools/case_log/case_log_sync_delegate.dart';
 import 'package:tool_lab/tools/case_log/config.dart';
 import 'package:tool_lab/tools/case_log/models/case_attachment.dart';
@@ -143,7 +144,8 @@ class CaseLogState extends ChangeNotifier {
         c.counterparty.toLowerCase().contains(q) ||
         c.reference.toLowerCase().contains(q) ||
         c.summary.toLowerCase().contains(q) ||
-        c.nextStep.toLowerCase().contains(q)) {
+        c.nextStep.toLowerCase().contains(q) ||
+        c.tags.any((t) => t.toLowerCase().contains(q))) {
       return true;
     }
     final entries = _entriesByCase[c.shortId];
@@ -154,6 +156,12 @@ class CaseLogState extends ChangeNotifier {
             e.participants.any((p) => p.toLowerCase().contains(q))) {
           return true;
         }
+      }
+    }
+    final attachments = _attachmentsByCase[c.shortId];
+    if (attachments != null) {
+      for (final a in attachments) {
+        if (a.name.toLowerCase().contains(q)) return true;
       }
     }
     return false;
@@ -208,6 +216,9 @@ class CaseLogState extends ChangeNotifier {
   }
 
   void release() {
+    final pendingHost = _syncDebounce?.isActive == true ? _syncHost : null;
+    _syncDebounce?.cancel();
+    _syncDebounce = null;
     _cases = [];
     _entriesByCase = {};
     _attachmentsByCase = {};
@@ -217,6 +228,9 @@ class CaseLogState extends ChangeNotifier {
     _syncHost = null;
     _detailRevision++;
     notifyListeners();
+    if (pendingHost != null) {
+      unawaited(syncNow(pendingHost, quiet: true));
+    }
   }
 
   void selectCase(String? id) {
@@ -256,10 +270,8 @@ class CaseLogState extends ChangeNotifier {
   }) async {
     if (!_loaded) await load();
     final now = DateTime.now().millisecondsSinceEpoch;
-    final cleanContacts = [
-      for (final c in contacts)
-        if (c.trim().isNotEmpty) c.trim(),
-    ];
+    final cleanContacts = _cleanList(contacts);
+    final cleanTags = _cleanList(tags);
     final record = CaseRecord(
       shortId: _db.generateShortId(),
       title: title.trim(),
@@ -270,7 +282,7 @@ class CaseLogState extends ChangeNotifier {
       nextStep: nextStep.trim(),
       deadlineAt: deadlineAt,
       linkedTodoId: linkedTodoId,
-      tags: tags,
+      tags: cleanTags,
       createdAt: now,
       updatedAt: now,
     );
@@ -281,6 +293,141 @@ class CaseLogState extends ChangeNotifier {
     notifyListeners();
     _scheduleSync();
     return record;
+  }
+
+  Future<CaseRecord> importCase(CaseImportResult parsed) async {
+    if (!_loaded) await load();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final caseId = _db.generateShortId();
+    final record = CaseRecord(
+      shortId: caseId,
+      title: parsed.title.trim(),
+      contacts: _cleanList(parsed.contacts),
+      reference: parsed.reference.trim(),
+      status: parsed.status,
+      summary: parsed.summary.trim(),
+      nextStep: parsed.nextStep.trim(),
+      deadlineAt: parsed.deadlineAt,
+      tags: _cleanList(parsed.tags),
+      createdAt: now,
+      updatedAt: now,
+    );
+    final entries = [
+      for (final e in parsed.entries)
+        CaseEntry(
+          shortId: _db.generateShortId(),
+          caseId: caseId,
+          occurredAt: e.occurredAt,
+          direction: e.direction,
+          channel: e.channel,
+          title: e.title.trim(),
+          body: e.body.trim(),
+          participants: _cleanList(e.participants),
+          createdAt: now,
+          updatedAt: now,
+        ),
+    ];
+    await _db.insertCaseWithEntries(record, entries);
+    _cases.insert(0, record);
+    if (entries.isNotEmpty) {
+      _entriesByCase[caseId] = entries;
+    }
+    _selectedCaseId = caseId;
+    _detailRevision++;
+    notifyListeners();
+    _scheduleSync();
+    return record;
+  }
+
+  Future<({CaseRecord record, int addedCount, int skippedCount})?>
+  appendToCase({
+    required String caseId,
+    required CaseImportResult parsed,
+    bool updateSummary = true,
+    bool updateMetadata = true,
+  }) async {
+    if (!_loaded) await load();
+    final existing = caseById(caseId);
+    if (existing == null) return null;
+
+    final existingEntries = _entriesByCase[caseId] ?? const <CaseEntry>[];
+    final dedup = CaseLogImport.deduplicateEntries(
+      parsed.entries,
+      existingEntries,
+    );
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final mergedContacts = updateMetadata && parsed.contacts.isNotEmpty
+        ? _cleanList([...existing.contacts, ...parsed.contacts])
+        : existing.contacts;
+    final mergedTags = updateMetadata && parsed.tags.isNotEmpty
+        ? _cleanList([...existing.tags, ...parsed.tags])
+        : existing.tags;
+
+    final updated = existing.copyWith(
+      contacts: mergedContacts,
+      reference: updateMetadata && parsed.hasReference
+          ? parsed.reference.trim()
+          : existing.reference,
+      status: updateMetadata && parsed.hasStatus
+          ? parsed.status
+          : existing.status,
+      summary: updateSummary && parsed.hasSummary
+          ? parsed.summary.trim()
+          : existing.summary,
+      nextStep: updateMetadata && parsed.hasNextStep
+          ? parsed.nextStep.trim()
+          : existing.nextStep,
+      deadlineAt: updateMetadata && parsed.hasDeadline
+          ? () => parsed.deadlineAt
+          : null,
+      tags: mergedTags,
+      updatedAt: now,
+    );
+
+    final newEntries = [
+      for (final e in dedup.added)
+        CaseEntry(
+          shortId: _db.generateShortId(),
+          caseId: caseId,
+          occurredAt: e.occurredAt,
+          direction: e.direction,
+          channel: e.channel,
+          title: e.title.trim(),
+          body: e.body.trim(),
+          participants: _cleanList(e.participants),
+          createdAt: now,
+          updatedAt: now,
+        ),
+    ];
+
+    await _db.insertCaseWithEntries(updated, newEntries);
+    final idx = _cases.indexWhere((c) => c.shortId == caseId);
+    if (idx >= 0) {
+      _cases[idx] = updated;
+    } else {
+      _cases.insert(0, updated);
+    }
+    if (newEntries.isNotEmpty) {
+      (_entriesByCase[caseId] ??= []).addAll(newEntries);
+    }
+    _detailRevision++;
+    notifyListeners();
+    _scheduleSync();
+    return (
+      record: updated,
+      addedCount: newEntries.length,
+      skippedCount: dedup.skipped,
+    );
+  }
+
+  static List<String> _cleanList(List<String> values) {
+    final out = <String>[];
+    for (final v in values) {
+      final clean = v.trim();
+      if (clean.isNotEmpty && !out.contains(clean)) out.add(clean);
+    }
+    return out;
   }
 
   Future<void> updateCase(CaseRecord updated) async {
@@ -305,15 +452,7 @@ class CaseLogState extends ChangeNotifier {
       updateCase(record.copyWith(linkedTodoId: () => todoId));
 
   Future<void> deleteCase(String caseId) async {
-    final entries = [...?_entriesByCase[caseId]];
-    final attachments = [...?_attachmentsByCase[caseId]];
-    for (final att in attachments) {
-      await _db.softDelete(CaseLogRecordKind.attachment, att.shortId);
-    }
-    for (final entry in entries) {
-      await _db.softDelete(CaseLogRecordKind.entry, entry.shortId);
-    }
-    await _db.softDelete(CaseLogRecordKind.caseRecord, caseId);
+    await _db.softDeleteCaseCascade(caseId);
 
     _cases.removeWhere((c) => c.shortId == caseId);
     _entriesByCase.remove(caseId);
@@ -387,14 +526,10 @@ class CaseLogState extends ChangeNotifier {
   }
 
   Future<void> deleteEntry(CaseEntry entry) async {
-    final atts = attachmentsForEntry(entry.caseId, entry.shortId);
-    for (final a in atts) {
-      await _db.softDelete(CaseLogRecordKind.attachment, a.shortId);
-      _attachmentsByCase[entry.caseId]?.removeWhere(
-        (x) => x.shortId == a.shortId,
-      );
-    }
-    await _db.softDelete(CaseLogRecordKind.entry, entry.shortId);
+    await _db.softDeleteEntryCascade(entry.shortId);
+    _attachmentsByCase[entry.caseId]?.removeWhere(
+      (x) => x.entryId == entry.shortId,
+    );
     _entriesByCase[entry.caseId]?.removeWhere(
       (e) => e.shortId == entry.shortId,
     );
@@ -468,22 +603,23 @@ class CaseLogState extends ChangeNotifier {
   }
 
   /// Syncs Case Log records through [AppState.syncWithBackend].
-  /// Returns false when sync is not configured or disabled for this tool.
-  Future<bool> syncNow(AppState appState, {bool quiet = false}) async {
-    if (_syncing) return true;
+  /// Returns an error message on failure, or `null` on success/skip.
+  Future<String?> syncNow(AppState appState, {bool quiet = false}) async {
+    if (_syncing) return null;
     if (!appState.syncsTool(CaseLogTool.config.id)) {
-      return false;
+      return null;
     }
     _syncing = true;
     if (!quiet) notifyListeners();
     try {
       final result = await appState.syncWithBackend([CaseLogSyncDelegate()]);
-      if (result == null) return false;
-      await _reloadFromDb();
-      return true;
+      if (result != null && _loaded) {
+        await _reloadFromDb();
+      }
+      return null;
     } catch (e) {
       errorLog('[CaseLogState] sync failed: $e');
-      return true;
+      return e.toString();
     } finally {
       _syncing = false;
       notifyListeners();

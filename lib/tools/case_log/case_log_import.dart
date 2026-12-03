@@ -31,6 +31,11 @@ class CaseImportResult {
   final List<String> tags;
   final List<ImportedCaseEntry> entries;
   final String? warning;
+  final bool hasStatus;
+  final bool hasDeadline;
+  final bool hasReference;
+  final bool hasNextStep;
+  final bool hasSummary;
 
   const CaseImportResult({
     required this.title,
@@ -43,9 +48,25 @@ class CaseImportResult {
     this.tags = const [],
     this.entries = const [],
     this.warning,
+    this.hasStatus = false,
+    this.hasDeadline = false,
+    this.hasReference = false,
+    this.hasNextStep = false,
+    this.hasSummary = false,
   });
 
   bool get isValid => title.trim().isNotEmpty;
+
+  bool get hasMetadataUpdates =>
+      hasStatus ||
+      hasDeadline ||
+      hasReference ||
+      hasNextStep ||
+      contacts.isNotEmpty ||
+      tags.isNotEmpty;
+
+  bool get hasAppendableContent =>
+      entries.isNotEmpty || hasSummary || hasMetadataUpdates;
 }
 
 class CaseLogImport {
@@ -84,7 +105,8 @@ class CaseLogImport {
       'ref',
       'ticket',
     ]);
-    final status = _parseStatus(_firstString(fields, ['status']));
+    final rawStatus = _firstString(fields, ['status']);
+    final status = _parseStatus(rawStatus);
     var nextStep = _firstString(fields, [
       'next_step',
       'nextStep',
@@ -96,11 +118,7 @@ class CaseLogImport {
       dateOnly: true,
     );
     final tags = _stringList(fields, ['tags', 'schlagworte']);
-    var summary = _firstString(fields, [
-      'summary',
-      'stand',
-      'zusammenfassung',
-    ]);
+    var summary = _firstString(fields, ['summary', 'stand', 'zusammenfassung']);
 
     final lines = body.split('\n');
     final summaryBuf = <String>[];
@@ -109,6 +127,7 @@ class CaseLogImport {
 
     // Section state: none, summary, nextStep, timeline, other
     var section = 'none';
+    var inFence = false;
     String? curHeader;
     final curBody = <String>[];
 
@@ -121,32 +140,36 @@ class CaseLogImport {
 
     for (final line in lines) {
       final trimmed = line.trim();
-      if (trimmed.startsWith('# ') && !trimmed.startsWith('## ')) {
-        if (title.isEmpty) {
-          title = trimmed.substring(2).trim();
+      if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+        inFence = !inFence;
+      } else if (!inFence) {
+        if (trimmed.startsWith('# ') && !trimmed.startsWith('## ')) {
+          if (title.isEmpty) {
+            title = trimmed.substring(2).trim();
+          }
+          continue;
         }
-        continue;
-      }
-      if (trimmed.startsWith('## ') && !trimmed.startsWith('### ')) {
-        flushEntry();
-        final heading = trimmed.substring(3).trim().toLowerCase();
-        if (_isSummaryHeading(heading)) {
-          section = 'summary';
-        } else if (_isNextStepHeading(heading)) {
-          section = 'nextStep';
-        } else if (_isTimelineHeading(heading)) {
+        if (trimmed.startsWith('## ') && !trimmed.startsWith('### ')) {
+          flushEntry();
+          final heading = trimmed.substring(3).trim().toLowerCase();
+          if (_isSummaryHeading(heading)) {
+            section = 'summary';
+          } else if (_isNextStepHeading(heading)) {
+            section = 'nextStep';
+          } else if (_isTimelineHeading(heading)) {
+            section = 'timeline';
+          } else {
+            section = 'other';
+          }
+          continue;
+        }
+        if (trimmed.startsWith('### ') &&
+            (section == 'timeline' || section == 'none')) {
+          flushEntry();
           section = 'timeline';
-        } else {
-          section = 'other';
+          curHeader = trimmed.substring(4).trim();
+          continue;
         }
-        continue;
-      }
-      if (trimmed.startsWith('### ') &&
-          (section == 'timeline' || section == 'none')) {
-        flushEntry();
-        section = 'timeline';
-        curHeader = trimmed.substring(4).trim();
-        continue;
       }
 
       switch (section) {
@@ -182,7 +205,38 @@ class CaseLogImport {
       tags: tags,
       entries: entries,
       warning: fm.error,
+      hasStatus: rawStatus.isNotEmpty,
+      hasDeadline: deadlineAt != null,
+      hasReference: reference.isNotEmpty,
+      hasNextStep: nextStep.isNotEmpty,
+      hasSummary: summary.isNotEmpty,
     );
+  }
+
+  /// Splits [incoming] into genuinely new entries vs duplicates already
+  /// present in [existing], matching on minute-precision timestamp, direction
+  /// and normalized title so Markdown round-trips deduplicate cleanly.
+  static ({List<ImportedCaseEntry> added, int skipped}) deduplicateEntries(
+    List<ImportedCaseEntry> incoming,
+    List<CaseEntry> existing,
+  ) {
+    String keyFor(int occurredAt, CaseEntryDirection dir, String title) =>
+        '${occurredAt ~/ 60000}|${dir.name}|${title.trim().toLowerCase()}';
+
+    final seen = {
+      for (final e in existing) keyFor(e.occurredAt, e.direction, e.title),
+    };
+    final added = <ImportedCaseEntry>[];
+    var skipped = 0;
+    for (final e in incoming) {
+      final k = keyFor(e.occurredAt, e.direction, e.title);
+      if (seen.add(k)) {
+        added.add(e);
+      } else {
+        skipped++;
+      }
+    }
+    return (added: added, skipped: skipped);
   }
 
   static ImportedCaseEntry _buildEntry(String header, List<String> bodyLines) {
@@ -290,7 +344,9 @@ class CaseLogImport {
           if (s.isNotEmpty && !out.contains(s)) out.add(s);
         }
       } else {
-        for (final part in FrontmatterHelper.formatValue(v).split(RegExp(r'[,;]'))) {
+        for (final part in FrontmatterHelper.formatValue(
+          v,
+        ).split(RegExp(r'[,;]'))) {
           final s = part.trim();
           if (s.isNotEmpty && !out.contains(s)) out.add(s);
         }
@@ -321,14 +377,34 @@ class CaseLogImport {
 
   static CaseEntryDirection _parseDirection(String raw) {
     final v = raw.trim().toLowerCase();
-    if (v.contains('out') || v.contains('sent') || v.contains('gesendet')) {
+    if (v.contains('call') ||
+        v.contains('telefon') ||
+        v.contains('anruf') ||
+        v.contains('termin') ||
+        v.contains('meeting') ||
+        v.contains('gespräch') ||
+        v.contains('gespraech')) {
+      return CaseEntryDirection.call;
+    }
+    if (v == 'note' ||
+        v.contains('notiz') ||
+        v.contains('intern') ||
+        v.contains('hinweis')) {
+      return CaseEntryDirection.note;
+    }
+    if (v.startsWith('out') ||
+        v.contains('sent') ||
+        v.contains('gesendet') ||
+        v.contains('ausgehend')) {
       return CaseEntryDirection.outgoing;
     }
-    if (v.contains('in') || v.contains('recv') || v.contains('empfangen')) {
+    if (v == 'in' ||
+        v.startsWith('incom') ||
+        v.contains('recv') ||
+        v.contains('receiv') ||
+        v.contains('empfangen') ||
+        v.contains('eingehend')) {
       return CaseEntryDirection.incoming;
-    }
-    if (v.contains('call') || v.contains('telefon') || v.contains('termin')) {
-      return CaseEntryDirection.call;
     }
     return CaseEntryDirection.note;
   }
@@ -348,7 +424,9 @@ class CaseLogImport {
         v.contains('messenger')) {
       return CaseEntryChannel.chat;
     }
-    if (v.contains('person') || v.contains('persönlich') || v.contains('vor ort')) {
+    if (v.contains('person') ||
+        v.contains('persönlich') ||
+        v.contains('vor ort')) {
       return CaseEntryChannel.inPerson;
     }
     return CaseEntryChannel.other;
@@ -382,9 +460,7 @@ class CaseLogImport {
     final parsed = DateTime.tryParse(s);
     if (parsed != null) {
       final local = parsed.toLocal();
-      return (dateOnly
-              ? DateTime(local.year, local.month, local.day)
-              : local)
+      return (dateOnly ? DateTime(local.year, local.month, local.day) : local)
           .millisecondsSinceEpoch;
     }
     return null;
@@ -469,5 +545,82 @@ Rules:
 - Preserve all key facts, dates, deadlines and recipients/CC.
 
 Here is my material:''';
+  }
+
+  /// Ready-to-copy prompt instructing an AI to output only NEW entries and
+  /// changed fields for appending to an existing case.
+  static String appendAiPrompt(String localeCode, {CaseRecord? target}) {
+    final contactsLine = target != null && target.contacts.isNotEmpty
+        ? target.contacts.join(', ')
+        : null;
+    if (localeCode.startsWith('de')) {
+      final header = target != null
+          ? 'Erstelle ein Update für meinen bestehenden Vorgang „${target.title}“'
+          : 'Erstelle ein Update für meinen bestehenden Vorgang';
+      final contactsNote = contactsLine != null
+          ? '\n- Bekannte Kontakte (konsistent benennen): $contactsLine'
+          : '';
+      return '''$header als Markdown für den Append-Import in meine Vorgangs-App.
+
+Gib NUR geänderte Felder und NUR die NEUEN Einträge aus (keine alten Einträge wiederholen, kein Text davor/danach):
+
+---
+status: <actionNeeded | waiting | deadline | closed — nur falls geändert>
+deadline: <YYYY-MM-DD — nur falls neu/geändert>
+next_step: <Konkreter nächster Schritt — nur falls geändert>
+---
+
+## Stand
+
+<Optional: aktualisierte Zusammenfassung wo wir jetzt stehen — weglassen falls unverändert.>
+
+## Verlauf
+
+### YYYY-MM-DD HH:MM | <outgoing|incoming|call|note> | <email|letter|phone|chat|inPerson|other> | <Kurzer Betreff>
+Participants: <Empfänger/Absender/CC kommagetrennt>
+
+<Wichtige Inhalte, Zusagen, Fristen oder Zitate in Markdown.>
+
+Regeln:
+- Nur neue Ereignisse aufnehmen (älteste neue zuerst).
+- Wenn keine Uhrzeit bekannt ist, nur `YYYY-MM-DD` verwenden.
+- Unveränderte Frontmatter-Felder einfach weglassen.$contactsNote
+
+Hier ist das neue Material:''';
+    }
+
+    final header = target != null
+        ? 'Prepare an update for my existing case "${target.title}"'
+        : 'Prepare an update for my existing case';
+    final contactsNote = contactsLine != null
+        ? '\n- Known contacts (keep naming consistent): $contactsLine'
+        : '';
+    return '''$header as Markdown for appending in my Case Log app.
+
+Output ONLY changed fields and ONLY the NEW entries (do not repeat previous entries, no prose before or after):
+
+---
+status: <actionNeeded | waiting | deadline | closed — only if changed>
+deadline: <YYYY-MM-DD — only if new/changed>
+next_step: <Concrete next action — only if changed>
+---
+
+## Summary
+
+<Optional: updated summary of where things stand now — omit if unchanged.>
+
+## Timeline
+
+### YYYY-MM-DD HH:MM | <outgoing|incoming|call|note> | <email|letter|phone|chat|inPerson|other> | <Short subject>
+Participants: <Comma-separated recipients/senders/CC>
+
+<Key facts, commitments, deadlines or quotes in Markdown.>
+
+Rules:
+- Include only new events (oldest new first).
+- If no time is known, use `YYYY-MM-DD` only.
+- Omit frontmatter fields that did not change.$contactsNote
+
+Here is the new material:''';
   }
 }

@@ -18715,6 +18715,97 @@ class AppLocalizationsEn extends AppLocalizations {
       'Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).';
 
   @override
+  String get caseLogFieldTags => 'Tags';
+
+  @override
+  String get caseLogAddTagHint => 'Add tag (e.g. housing, warranty)...';
+
+  @override
+  String caseLogDeleteAttachmentConfirm(String name) {
+    return 'Delete attachment \"$name\"?';
+  }
+
+  @override
+  String get caseLogNoMatches => 'No matching cases';
+
+  @override
+  String caseLogFileReadError(String error) {
+    return 'Could not read file: $error';
+  }
+
+  @override
+  String get caseLogAiContextCopy => 'Copy AI context';
+
+  @override
+  String get caseLogAiContextCopied =>
+      'Case context & AI prompt copied to clipboard';
+
+  @override
+  String get caseLogAiContextSaveFile => 'Save AI context (.md)';
+
+  @override
+  String get caseLogAppendMenu => 'Append from Markdown';
+
+  @override
+  String get caseLogAppendTitle => 'Update case from Markdown';
+
+  @override
+  String get caseLogAppendButton => 'Apply update';
+
+  @override
+  String get caseLogAppendNothingError =>
+      'No new entries or changed fields detected.';
+
+  @override
+  String caseLogAppendSuccessSnack(String title, int count) {
+    return 'Updated \"$title\" (+$count new entries)';
+  }
+
+  @override
+  String caseLogAppendDuplicatesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count existing entries skipped',
+      one: '1 existing entry skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String caseLogAppendNewEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new entries',
+      one: '1 new entry',
+      zero: 'No new entries',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caseLogAppendUpdateSummary => 'Update summary';
+
+  @override
+  String get caseLogAppendUpdateMeta =>
+      'Update case metadata (status, deadline, next step, contacts/tags)';
+
+  @override
+  String get caseLogAppendGuideSubtitle =>
+      'Paste new timeline entries or status updates from your AI chat to append to this case';
+
+  @override
+  String get caseLogAppendFormatSummary =>
+      'Paste new `### YYYY-MM-DD HH:MM | direction | channel | subject` entries (with or without `## Timeline`). Optionally include YAML frontmatter (`status`, `deadline`, `next_step`, `contacts`, `tags`) or `## Summary` to update the case. Already existing entries are skipped automatically.';
+
+  @override
+  String get caseLogPdfAttachmentIndex => 'Attachment Index';
+
+  @override
+  String get caseLogPdfAttachmentCaseLevel => 'General case file';
+
+  @override
   String get markdownPasteAsMarkdown => 'Paste Markdown';
 
   @override

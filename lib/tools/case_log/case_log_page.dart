@@ -26,27 +26,32 @@ class CaseLogPage extends StatefulWidget {
 
 class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
   bool _openedInitialNarrow = false;
+  String? _initialSelectedId;
 
   @override
   void initState() {
     super.initState();
+    _initialSelectedId = context.read<CaseLogState>().selectedCaseId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final appState = context.read<AppState>();
       final state = context.read<CaseLogState>();
       state.attachSyncHost(appState);
-      unawaited(state.load().then((_) {
-        if (!mounted) return;
-        if (appState.syncsTool(CaseLogTool.config.id)) {
-          unawaited(state.syncNow(appState, quiet: true));
-        }
-      }));
+      unawaited(
+        state.load().then((_) {
+          if (!mounted) return;
+          if (appState.syncsTool(CaseLogTool.config.id)) {
+            unawaited(state.syncNow(appState, quiet: true));
+          }
+        }),
+      );
     });
   }
 
   Future<void> _createCase(bool splitMode) async {
     final result = await CaseEditPage.push(context);
     if (result == null || !mounted) return;
+    _openedInitialNarrow = true;
     final state = context.read<CaseLogState>();
     final created = await state.createCase(
       title: result.title,
@@ -56,6 +61,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
       summary: result.summary,
       nextStep: result.nextStep,
       deadlineAt: result.deadlineAt,
+      tags: result.tags,
     );
     if (!mounted || splitMode) return;
     await Navigator.of(context).push(
@@ -66,6 +72,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
   }
 
   Future<void> _selectCase(CaseRecord record, bool splitMode) async {
+    _openedInitialNarrow = true;
     context.read<CaseLogState>().selectCase(record.shortId);
     if (splitMode) return;
     await Navigator.of(context).push(
@@ -76,6 +83,7 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
   }
 
   Future<void> _openImport(bool splitMode) async {
+    _openedInitialNarrow = true;
     final created = await CaseImportPage.push(context);
     if (created == null || !mounted || splitMode) return;
     await Navigator.of(context).push(
@@ -91,13 +99,9 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
     final state = context.read<CaseLogState>();
     final messenger = ScaffoldMessenger.of(context);
     if (!ToolSyncHelper.ensureCanSync(context, CaseLogTool.config.id)) return;
-    final ok = await state.syncNow(appState);
-    if (!mounted) return;
-    if (!ok) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.coreSyncFailedNoUrl)),
-      );
-    }
+    final error = await state.syncNow(appState);
+    if (!mounted || error == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(l10n.coreSyncFailed(error))));
   }
 
   @override
@@ -118,8 +122,9 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
         if (!split &&
             !_openedInitialNarrow &&
             loaded &&
-            selectedCaseId != null) {
-          final id = selectedCaseId;
+            _initialSelectedId != null &&
+            selectedCaseId == _initialSelectedId) {
+          final id = _initialSelectedId!;
           _openedInitialNarrow = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;

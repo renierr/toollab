@@ -147,8 +147,9 @@ class _CaseListPaneState extends State<CaseListPane> with DisposeCleanup {
                     return CaseCard(
                       record: record,
                       entryCount: state.entryCount(record.shortId),
-                      lastActivityAt:
-                          state.latestEntry(record.shortId)?.occurredAt,
+                      lastActivityAt: state
+                          .latestEntry(record.shortId)
+                          ?.occurredAt,
                       selected:
                           widget.splitMode &&
                           state.selectedCaseId == record.shortId,
@@ -214,7 +215,7 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.caseLogEmptyTitle,
+              hasAnyCases ? l10n.caseLogNoMatches : l10n.caseLogEmptyTitle,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),

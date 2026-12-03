@@ -1,32 +1,33 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
-import 'package:tool_lab/helpers/format_helper.dart';
 import 'package:tool_lab/helpers/temp_file_manager.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
-import 'package:tool_lab/theme/theme.dart';
-import 'package:tool_lab/tools/case_log/case_log_colors.dart';
 import 'package:tool_lab/tools/case_log/case_log_export.dart';
 import 'package:tool_lab/tools/case_log/case_log_state.dart';
 import 'package:tool_lab/tools/case_log/models/case_attachment.dart';
 import 'package:tool_lab/tools/case_log/models/case_entry.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_detail_header.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_edit_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_entry_edit_page.dart';
-import 'package:tool_lab/tools/case_log/widgets/case_status_chip.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_files_card.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_import_page.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_overview_card.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_timeline_tile.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_todo_bridge_card.dart';
 import 'package:tool_lab/tools/todo/config.dart';
 import 'package:tool_lab/tools/todo/models/todo_task.dart';
 import 'package:tool_lab/tools/todo/todo_state.dart';
 import 'package:tool_lab/widgets/confirm_action_dialog.dart';
-import 'package:tool_lab/widgets/markdown_view.dart';
+import 'package:tool_lab/widgets/readable_width.dart';
 
 class CaseDetailPane extends StatefulWidget {
   final String caseId;
@@ -56,7 +57,12 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
   Future<void> _editCase(CaseRecord record) async {
     final result = await CaseEditPage.push(context, existing: record);
     if (result == null || !mounted) return;
-    await context.read<CaseLogState>().updateCase(
+    final caseState = context.read<CaseLogState>();
+    final todoState = context.read<TodoState>();
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    await caseState.updateCase(
       record.copyWith(
         title: result.title,
         contacts: result.contacts,
@@ -65,7 +71,44 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
         summary: result.summary,
         nextStep: result.nextStep,
         deadlineAt: () => result.deadlineAt,
+        tags: result.tags,
       ),
+    );
+
+    if (result.deadlineAt != record.deadlineAt) {
+      if (!todoState.loaded) await todoState.load();
+      final openLinked = todoState
+          .tasksForCase(record.shortId, legacyLinkedId: record.linkedTodoId)
+          .where((t) => !t.completed)
+          .toList();
+      if (openLinked.isNotEmpty) {
+        for (final task in openLinked) {
+          await todoState.syncFollowUpDeadline(task.shortId, result.deadlineAt);
+        }
+        if (mounted) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.caseLogTodoSyncedSnack)),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _syncTodoDeadlines(
+    CaseRecord record,
+    List<TodoTask> tasks,
+  ) async {
+    final todoState = context.read<TodoState>();
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    for (final task in tasks) {
+      if (!task.completed && task.dueAt != record.deadlineAt) {
+        await todoState.syncFollowUpDeadline(task.shortId, record.deadlineAt);
+      }
+    }
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.caseLogTodoSyncedSnack)),
     );
   }
 
@@ -80,6 +123,8 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
     );
     if (confirmed != true || !mounted) return;
     final todoState = context.read<TodoState>();
+    if (!todoState.loaded) await todoState.load();
+    if (!mounted) return;
     final linked = todoState.tasksForCase(
       record.shortId,
       legacyLinkedId: record.linkedTodoId,
@@ -180,6 +225,19 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
     await context.read<CaseLogState>().deleteEntry(entry);
   }
 
+  Future<void> _deleteAttachment(CaseAttachment attachment) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await ConfirmActionDialog.show(
+      context: context,
+      title: l10n.commonDelete,
+      message: l10n.caseLogDeleteAttachmentConfirm(attachment.name),
+      cancelLabel: l10n.commonCancel,
+      confirmLabel: l10n.commonDelete,
+    );
+    if (confirmed != true || !mounted) return;
+    await context.read<CaseLogState>().deleteAttachment(attachment);
+  }
+
   Future<void> _openAttachment(CaseAttachment att) async {
     final state = context.read<CaseLogState>();
     final bytes = await state.loadAttachmentData(att.shortId);
@@ -218,9 +276,9 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.caseLogExportFailed('$e'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.caseLogExportFailed('$e'))));
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -251,12 +309,78 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.caseLogExportFailed('$e'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.caseLogExportFailed('$e'))));
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _copyAiContext(CaseRecord record) async {
+    final l10n = AppLocalizations.of(context);
+    final state = context.read<CaseLogState>();
+    final text = CaseLogExport.buildAiContext(
+      record: record,
+      entries: state.entriesFor(record.shortId, newestFirst: false),
+      attachments: state.attachmentsForCase(record.shortId),
+      l10n: l10n,
+    );
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.caseLogAiContextCopied)));
+  }
+
+  Future<void> _saveAiContext(CaseRecord record) async {
+    if (_exporting) return;
+    final l10n = AppLocalizations.of(context);
+    final state = context.read<CaseLogState>();
+    setState(() => _exporting = true);
+    try {
+      final md = CaseLogExport.buildAiContext(
+        record: record,
+        entries: state.entriesFor(record.shortId, newestFirst: false),
+        attachments: state.attachmentsForCase(record.shortId),
+        l10n: l10n,
+      );
+      if (!mounted) return;
+      final name =
+          '${CaseLogExport.sanitizeFileName(record.title)}_ai_context.md';
+      await FileSaveHelper.saveFile(
+        context: context,
+        suggestedName: name,
+        bytes: Uint8List.fromList(utf8.encode(md)),
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'Markdown', extensions: ['md']),
+        ],
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.caseLogExportFailed('$e'))));
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _appendMarkdown(CaseRecord record) async {
+    final updated = await CaseImportPage.push(context, targetCase: record);
+    if (updated == null || !mounted) return;
+    if (updated.deadlineAt != record.deadlineAt) {
+      final todoState = context.read<TodoState>();
+      if (!todoState.loaded) await todoState.load();
+      final openLinked = todoState
+          .tasksForCase(record.shortId, legacyLinkedId: record.linkedTodoId)
+          .where((t) => !t.completed)
+          .toList();
+      for (final task in openLinked) {
+        await todoState.syncFollowUpDeadline(task.shortId, updated.deadlineAt);
+      }
     }
   }
 
@@ -287,6 +411,9 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
     todoState.selectTask(task.shortId);
     if (!mounted) return;
     await context.push(TodoTool.config.route);
+    if (!mounted) return;
+    final refreshed = context.read<TodoState>();
+    if (!refreshed.loaded) unawaited(refreshed.load());
   }
 
   @override
@@ -306,663 +433,196 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       record.shortId,
       legacyLinkedId: record.linkedTodoId,
     );
+    final hasOutOfSyncDeadline =
+        record.deadlineAt != null &&
+        linkedTasks.any((t) => !t.completed && t.dueAt != record.deadlineAt);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return ListView(
+    return ReadableScrollPadding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-      children: [
-        _HeaderRow(
-          record: record,
-          exporting: _exporting,
-          onEdit: () => _editCase(record),
-          onDelete: () => _deleteCase(record),
-          onExportPdf: () => _exportPdf(record),
-          onExportMarkdown: () => _exportMarkdown(record),
-        ),
-        const SizedBox(height: 10),
-        _StatusStrip(
-          current: record.status,
-          onChanged: (s) => state.setStatus(record, s),
-        ),
-        const SizedBox(height: 12),
-        _OverviewCard(
-          record: record,
-          onEdit: () => _editCase(record),
-          onSummaryChanged: (md) =>
-              state.updateCase(record.copyWith(summary: md)),
-          onLogNextStep: record.nextStep.isEmpty
-              ? null
-              : () => _addEntry(
-                  record,
-                  initialTitle: record.nextStep,
-                  clearNextStepOnSave: true,
-                ),
-        ),
-        const SizedBox(height: 10),
-        _TodoBridgeCard(
-          tasks: linkedTasks,
-          onCreate: () => _createTodoFollowUp(record),
-          onToggle: todoState.toggleCompleted,
-          onOpen: _openLinkedTodo,
-        ),
-        if (caseFiles.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          _CaseFilesCard(
-            files: caseFiles,
-            onOpen: _openAttachment,
-            onDelete: state.deleteAttachment,
-          ),
-        ],
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.caseLogTimelineTitle,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '(${entries.length})',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+      builder: (context, padding) => CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              padding.left,
+              padding.top,
+              padding.right,
+              12,
             ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: state.toggleSortOrder,
-                  icon: Icon(
-                    state.newestFirst
-                        ? Icons.arrow_downward
-                        : Icons.arrow_upward,
-                    size: 16,
-                  ),
-                  label: Text(
-                    state.newestFirst
-                        ? l10n.caseLogSortNewest
-                        : l10n.caseLogSortOldest,
-                  ),
-                ),
-                FilledButton.icon(
-                  onPressed: () => _addEntry(record),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.caseLogAddEntry),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (entries.isEmpty)
-          Material(
-            color: scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(14),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+            sliver: SliverToBoxAdapter(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.history_edu_outlined,
-                    size: 36,
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  CaseDetailHeader(
+                    record: record,
+                    exporting: _exporting,
+                    onEdit: () => _editCase(record),
+                    onDelete: () => _deleteCase(record),
+                    onExportPdf: () => _exportPdf(record),
+                    onExportMarkdown: () => _exportMarkdown(record),
+                    onCopyAiContext: () => _copyAiContext(record),
+                    onSaveAiContext: () => _saveAiContext(record),
+                    onAppendMarkdown: () => _appendMarkdown(record),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.caseLogTimelineEmpty,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  const SizedBox(height: 10),
+                  CaseStatusStrip(
+                    current: record.status,
+                    onChanged: (s) => state.setStatus(record, s),
                   ),
-                ],
-              ),
-            ),
-          )
-        else
-          for (var i = 0; i < entries.length; i++)
-            CaseTimelineTile(
-              entry: entries[i],
-              attachments: state.attachmentsForEntry(
-                record.shortId,
-                entries[i].shortId,
-              ),
-              isFirst: i == 0,
-              isLast: i == entries.length - 1,
-              onEdit: () => _editEntry(record, entries[i]),
-              onDelete: () => _deleteEntry(entries[i]),
-              onBodyUpdated: (md) =>
-                  state.updateEntry(entries[i].copyWith(body: md)),
-              onOpenAttachment: _openAttachment,
-            ),
-      ],
-    );
-  }
-}
-
-class _HeaderRow extends StatelessWidget {
-  final CaseRecord record;
-  final bool exporting;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onExportPdf;
-  final VoidCallback onExportMarkdown;
-
-  const _HeaderRow({
-    required this.record,
-    required this.exporting,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onExportPdf,
-    required this.onExportMarkdown,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    record.title,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+                  const SizedBox(height: 12),
+                  CaseOverviewCard(
+                    record: record,
+                    onEdit: () => _editCase(record),
+                    onSummaryChanged: (md) =>
+                        state.updateCase(record.copyWith(summary: md)),
+                    onLogNextStep: record.nextStep.isEmpty
+                        ? null
+                        : () => _addEntry(
+                            record,
+                            initialTitle: record.nextStep,
+                            clearNextStepOnSave: true,
+                          ),
                   ),
-                  if (record.reference.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      record.reference,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  const SizedBox(height: 10),
+                  CaseTodoBridgeCard(
+                    tasks: linkedTasks,
+                    onCreate: () => _createTodoFollowUp(record),
+                    onSyncDeadline: hasOutOfSyncDeadline
+                        ? () => _syncTodoDeadlines(record, linkedTasks)
+                        : null,
+                    onToggle: todoState.toggleCompleted,
+                    onOpen: _openLinkedTodo,
+                  ),
+                  if (caseFiles.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    CaseFilesCard(
+                      files: caseFiles,
+                      onOpen: _openAttachment,
+                      onDelete: _deleteAttachment,
                     ),
                   ],
-                ],
-              ),
-            ),
-            if (exporting)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            else
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.ios_share_outlined),
-                tooltip: l10n.caseLogExportPdf,
-                onSelected: (v) {
-                  if (v == 'pdf') onExportPdf();
-                  if (v == 'md') onExportMarkdown();
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'pdf',
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.picture_as_pdf_outlined),
-                      title: Text(l10n.caseLogExportPdf),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'md',
-                    child: ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.description_outlined),
-                      title: Text(l10n.caseLogExportMarkdown),
-                    ),
-                  ),
-                ],
-              ),
-            IconButton(
-              icon: const Icon(Icons.edit_outlined),
-              tooltip: l10n.caseLogEditCase,
-              onPressed: onEdit,
-            ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
-              tooltip: l10n.caseLogDeleteCase,
-              onPressed: onDelete,
-            ),
-          ],
-        ),
-        if (record.contacts.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final contact in record.contacts)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Icon(
-                        Icons.person_outline,
-                        size: 14,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        contact,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _StatusStrip extends StatelessWidget {
-  final CaseStatus current;
-  final ValueChanged<CaseStatus> onChanged;
-
-  const _StatusStrip({required this.current, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final status in CaseStatus.values)
-          ChoiceChip(
-            avatar: Icon(
-              caseStatusIcon(status),
-              size: 16,
-              color: current == status
-                  ? CaseLogColors.forStatus(status)
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            label: Text(CaseLogExport.statusLabel(status, l10n)),
-            selected: current == status,
-            onSelected: (_) => onChanged(status),
-          ),
-      ],
-    );
-  }
-}
-
-class _OverviewCard extends StatelessWidget {
-  final CaseRecord record;
-  final VoidCallback onEdit;
-  final ValueChanged<String> onSummaryChanged;
-  final VoidCallback? onLogNextStep;
-
-  const _OverviewCard({
-    required this.record,
-    required this.onEdit,
-    required this.onSummaryChanged,
-    this.onLogNextStep,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dateFmt = DateFormat.yMMMd(l10n.localeName);
-    final overdue = record.isOverdue(DateTime.now());
-
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.summarize_outlined, size: 18, color: scheme.primary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    l10n.caseLogFieldSummary,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                if (record.deadline != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: (overdue ? AppTheme.statusRed : scheme.primary)
-                          .withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      overdue
-                          ? l10n.caseLogDeadlineOverdue(
-                              dateFmt.format(record.deadline!),
-                            )
-                          : l10n.caseLogDeadlineDue(
-                              dateFmt.format(record.deadline!),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.caseLogTimelineTitle,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: overdue ? AppTheme.statusRed : scheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  tooltip: l10n.caseLogEditCase,
-                  onPressed: onEdit,
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (record.summary.isNotEmpty)
-              MarkdownView(
-                data: record.summary,
-                accentColor: AppTheme.accentAmberLight,
-                onCheckboxToggled: onSummaryChanged,
-              )
-            else
-              InkWell(
-                onTap: onEdit,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    l10n.caseLogFieldSummaryHint,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ),
-              ),
-            if (record.nextStep.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.arrow_forward,
-                          size: 16,
-                          color: scheme.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.caseLogFieldNextStep,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                record.nextStep,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                    if (onLogNextStep != null) ...[
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: onLogNextStep,
-                          icon: const Icon(Icons.playlist_add_check, size: 18),
-                          label: Text(l10n.caseLogLogNextStep),
-                        ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '(${entries.length})',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: state.toggleSortOrder,
+                            icon: Icon(
+                              state.newestFirst
+                                  ? Icons.arrow_downward
+                                  : Icons.arrow_upward,
+                              size: 16,
+                            ),
+                            label: Text(
+                              state.newestFirst
+                                  ? l10n.caseLogSortNewest
+                                  : l10n.caseLogSortOldest,
+                            ),
+                          ),
+                          FilledButton.icon(
+                            onPressed: () => _addEntry(record),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: Text(l10n.caseLogAddEntry),
+                          ),
+                        ],
                       ),
                     ],
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TodoBridgeCard extends StatelessWidget {
-  final List<TodoTask> tasks;
-  final VoidCallback onCreate;
-  final ValueChanged<TodoTask> onToggle;
-  final ValueChanged<TodoTask> onOpen;
-
-  const _TodoBridgeCard({
-    required this.tasks,
-    required this.onCreate,
-    required this.onToggle,
-    required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final dateFmt = DateFormat.yMMMd(l10n.localeName);
-
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.task_alt,
-                  size: 18,
-                  color: AppTheme.accentBlue,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.caseLogTodoSection,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
                   ),
-                ),
-                FilledButton.tonalIcon(
-                  onPressed: onCreate,
-                  icon: const Icon(Icons.add_task, size: 16),
-                  label: Text(l10n.caseLogTodoAdd),
-                ),
-              ],
-            ),
-            if (tasks.isEmpty) ...[
-              const SizedBox(height: 6),
-              Text(
-                l10n.caseLogTodoEmpty,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                ],
               ),
-            ] else ...[
-              const SizedBox(height: 6),
-              for (final task in tasks)
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => onOpen(task),
+            ),
+          ),
+          if (entries.isEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                padding.left,
+                0,
+                padding.right,
+                padding.bottom,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: Material(
+                  color: scheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(14),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
                       children: [
-                        Checkbox(
-                          value: task.completed,
-                          onChanged: (_) => onToggle(task),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                task.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  decoration: task.completed
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  color: task.completed
-                                      ? scheme.onSurfaceVariant
-                                      : scheme.onSurface,
-                                ),
-                              ),
-                              if (task.due != null)
-                                Text(
-                                  dateFmt.format(task.due!),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color:
-                                        !task.completed &&
-                                            task.isOverdue(DateTime.now())
-                                        ? AppTheme.statusRed
-                                        : scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
                         Icon(
-                          Icons.open_in_new,
-                          size: 16,
-                          color: scheme.onSurfaceVariant,
+                          Icons.history_edu_outlined,
+                          size: 36,
+                          color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.caseLogTimelineEmpty,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _CaseFilesCard extends StatelessWidget {
-  final List<CaseAttachment> files;
-  final ValueChanged<CaseAttachment> onOpen;
-  final ValueChanged<CaseAttachment> onDelete;
-
-  const _CaseFilesCard({
-    required this.files,
-    required this.onOpen,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Material(
-      color: scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.caseLogAttachments,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                padding.left,
+                0,
+                padding.right,
+                padding.bottom,
+              ),
+              sliver: SliverList.builder(
+                itemCount: entries.length,
+                itemBuilder: (context, i) {
+                  final entry = entries[i];
+                  return CaseTimelineTile(
+                    entry: entry,
+                    attachments: state.attachmentsForEntry(
+                      record.shortId,
+                      entry.shortId,
+                    ),
+                    isFirst: i == 0,
+                    isLast: i == entries.length - 1,
+                    onEdit: () => _editEntry(record, entry),
+                    onDelete: () => _deleteEntry(entry),
+                    onBodyUpdated: (md) =>
+                        state.updateEntry(entry.copyWith(body: md)),
+                    onOpenAttachment: _openAttachment,
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final f in files)
-                  InputChip(
-                    avatar: Icon(
-                      f.isImage
-                          ? Icons.image_outlined
-                          : Icons.insert_drive_file_outlined,
-                      size: 16,
-                    ),
-                    label: Text(
-                      '${f.name} (${FormatHelper.fileSize(f.size)})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onPressed: () => onOpen(f),
-                    onDeleted: () => onDelete(f),
-                  ),
-              ],
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }

@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
+import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:tool_lab/helpers/format_helper.dart';
 import 'package:tool_lab/helpers/mime_type_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
@@ -209,23 +210,52 @@ class _CaseEntryEditPageState extends State<CaseEntryEditPage>
   }
 
   Future<void> _addFiles() async {
-    final files = await TvFilePickerDialog.openMultipleFiles(context);
-    for (final file in files) {
-      await _addXFile(file);
+    try {
+      final files = await TvFilePickerDialog.openMultipleFiles(context);
+      for (final file in files) {
+        await _addXFile(file);
+      }
+    } catch (e) {
+      errorLog('[CaseEntryEditPage] file picker failed: $e');
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.caseLogFileReadError('$e'))));
     }
   }
 
   Future<void> _takePhoto() async {
-    final photo = await ImagePicker().pickImage(
-      source: ImageSource.camera,
-      imageQuality: 85,
-      maxWidth: 2560,
-    );
-    if (photo != null) await _addXFile(photo);
+    try {
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+        maxWidth: 2560,
+      );
+      if (photo != null) await _addXFile(photo);
+    } catch (e) {
+      errorLog('[CaseEntryEditPage] camera capture failed: $e');
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.caseLogFileReadError('$e'))));
+    }
   }
 
   Future<void> _addXFile(XFile file) async {
-    final bytes = await file.readAsBytes();
+    final Uint8List bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } catch (e) {
+      errorLog('[CaseEntryEditPage] reading attachment failed: $e');
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.caseLogFileReadError('$e'))));
+      return;
+    }
     if (!mounted) return;
     if (bytes.length > CaseLogState.maxAttachmentBytes) {
       final l10n = AppLocalizations.of(context);
@@ -291,237 +321,239 @@ class _CaseEntryEditPageState extends State<CaseEntryEditPage>
         if (!didPop) _handleBack();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.existing == null
-              ? l10n.caseLogAddEntry
-              : l10n.caseLogEditEntry,
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton(
-              onPressed: _submit,
-              child: Text(l10n.commonSave),
-            ),
+        appBar: AppBar(
+          title: Text(
+            widget.existing == null
+                ? l10n.caseLogAddEntry
+                : l10n.caseLogEditEntry,
           ),
-        ],
-      ),
-      body: ReadableScrollPadding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-        builder: (context, padding) => ListView(
-          padding: padding,
-          children: [
-            Text(
-              l10n.caseLogEntryDirection,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton(
+                onPressed: _submit,
+                child: Text(l10n.commonSave),
               ),
             ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final d in CaseEntryDirection.values)
-                  ChoiceChip(
-                    avatar: Icon(caseDirectionIcon(d), size: 16),
-                    label: Text(CaseLogExport.directionLabel(d, l10n)),
-                    selected: _direction == d,
-                    onSelected: (_) => setState(() {
-                      _direction = d;
-                      if (d == CaseEntryDirection.call) {
-                        _channel = CaseEntryChannel.phone;
-                      } else if (d == CaseEntryDirection.note) {
-                        _channel = CaseEntryChannel.other;
-                      }
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              l10n.caseLogEntryChannel,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final c in CaseEntryChannel.values)
-                  ChoiceChip(
-                    avatar: Icon(caseChannelIcon(c), size: 15),
-                    label: Text(CaseLogExport.channelLabel(c, l10n)),
-                    selected: _channel == c,
-                    onSelected: (_) => setState(() => _channel = c),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: _pickDateTime,
-                icon: const Icon(Icons.schedule, size: 18),
-                label: Text(dtFmt.format(_occurredAt)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Semantics(
-              container: true,
-              explicitChildNodes: true,
-              child: TextField(
-                controller: _title,
-                autofocus:
-                    widget.existing == null && widget.initialTitle == null,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.caseLogEntrySubject,
-                  hintText: l10n.caseLogEntrySubjectHint,
-                  errorText: _titleError,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (_) {
-                  if (_titleError != null) setState(() => _titleError = null);
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.caseLogEntryParticipants,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            if (widget.suggestedContacts.isNotEmpty) ...[
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final contact in widget.suggestedContacts)
-                    FilterChip(
-                      label: Text(contact),
-                      selected: _participants.contains(contact),
-                      onSelected: (_) => _toggleParticipant(contact),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-            ],
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _participantInput,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _addCustomParticipant(),
-                    decoration: InputDecoration(
-                      hintText: l10n.caseLogEntryParticipantsHint,
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
-                  onPressed: _addCustomParticipant,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.caseLogAddContact),
-                ),
-              ],
-            ),
-            if (customParticipants.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final p in customParticipants)
-                    InputChip(
-                      avatar: const Icon(Icons.person_outline, size: 16),
-                      label: Text(p),
-                      onDeleted: () => setState(() => _participants.remove(p)),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 16),
-            MarkdownEditorField(
-              controller: _body,
-              label: l10n.caseLogEntryBody,
-              hint: l10n.caseLogEntryBodyHint,
-              minLines: 7,
-              accentColor: AppTheme.accentAmberLight,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.caseLogAttachments,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _addFiles,
-                  icon: const Icon(Icons.attach_file, size: 18),
-                  label: Text(l10n.caseLogAddFile),
-                ),
-                if (Platform.isAndroid)
-                  OutlinedButton.icon(
-                    onPressed: _takePhoto,
-                    icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                    label: Text(l10n.caseLogTakePhoto),
-                  ),
-              ],
-            ),
-            if (_keptAttachments.isNotEmpty || _addedAttachments.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final att in _keptAttachments)
-                    InputChip(
-                      avatar: Icon(
-                        att.isImage
-                            ? Icons.image_outlined
-                            : Icons.insert_drive_file_outlined,
-                        size: 16,
-                      ),
-                      label: Text(att.name, overflow: TextOverflow.ellipsis),
-                      onDeleted: () => setState(() {
-                        _keptAttachments.remove(att);
-                        _removedAttachments.add(att);
-                      }),
-                    ),
-                  for (final att in _addedAttachments)
-                    InputChip(
-                      avatar: Icon(
-                        att.mimeType.startsWith('image/')
-                            ? Icons.image_outlined
-                            : Icons.insert_drive_file_outlined,
-                        size: 16,
-                      ),
-                      label: Text(att.name, overflow: TextOverflow.ellipsis),
-                      onDeleted: () =>
-                          setState(() => _addedAttachments.remove(att)),
-                    ),
-                ],
-              ),
-            ],
           ],
         ),
+        body: ReadableScrollPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+          builder: (context, padding) => ListView(
+            padding: padding,
+            children: [
+              Text(
+                l10n.caseLogEntryDirection,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final d in CaseEntryDirection.values)
+                    ChoiceChip(
+                      avatar: Icon(caseDirectionIcon(d), size: 16),
+                      label: Text(CaseLogExport.directionLabel(d, l10n)),
+                      selected: _direction == d,
+                      onSelected: (_) => setState(() {
+                        _direction = d;
+                        if (d == CaseEntryDirection.call) {
+                          _channel = CaseEntryChannel.phone;
+                        } else if (d == CaseEntryDirection.note) {
+                          _channel = CaseEntryChannel.other;
+                        }
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                l10n.caseLogEntryChannel,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final c in CaseEntryChannel.values)
+                    ChoiceChip(
+                      avatar: Icon(caseChannelIcon(c), size: 15),
+                      label: Text(CaseLogExport.channelLabel(c, l10n)),
+                      selected: _channel == c,
+                      onSelected: (_) => setState(() => _channel = c),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: _pickDateTime,
+                  icon: const Icon(Icons.schedule, size: 18),
+                  label: Text(dtFmt.format(_occurredAt)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: TextField(
+                  controller: _title,
+                  autofocus:
+                      widget.existing == null && widget.initialTitle == null,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: l10n.caseLogEntrySubject,
+                    hintText: l10n.caseLogEntrySubjectHint,
+                    errorText: _titleError,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    if (_titleError != null) setState(() => _titleError = null);
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.caseLogEntryParticipants,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (widget.suggestedContacts.isNotEmpty) ...[
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final contact in widget.suggestedContacts)
+                      FilterChip(
+                        label: Text(contact),
+                        selected: _participants.contains(contact),
+                        onSelected: (_) => _toggleParticipant(contact),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _participantInput,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addCustomParticipant(),
+                      decoration: InputDecoration(
+                        hintText: l10n.caseLogEntryParticipantsHint,
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: _addCustomParticipant,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(l10n.caseLogAddContact),
+                  ),
+                ],
+              ),
+              if (customParticipants.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final p in customParticipants)
+                      InputChip(
+                        avatar: const Icon(Icons.person_outline, size: 16),
+                        label: Text(p),
+                        onDeleted: () =>
+                            setState(() => _participants.remove(p)),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              MarkdownEditorField(
+                controller: _body,
+                label: l10n.caseLogEntryBody,
+                hint: l10n.caseLogEntryBodyHint,
+                minLines: 7,
+                accentColor: AppTheme.accentAmberLight,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.caseLogAttachments,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _addFiles,
+                    icon: const Icon(Icons.attach_file, size: 18),
+                    label: Text(l10n.caseLogAddFile),
+                  ),
+                  if (Platform.isAndroid)
+                    OutlinedButton.icon(
+                      onPressed: _takePhoto,
+                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
+                      label: Text(l10n.caseLogTakePhoto),
+                    ),
+                ],
+              ),
+              if (_keptAttachments.isNotEmpty ||
+                  _addedAttachments.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final att in _keptAttachments)
+                      InputChip(
+                        avatar: Icon(
+                          att.isImage
+                              ? Icons.image_outlined
+                              : Icons.insert_drive_file_outlined,
+                          size: 16,
+                        ),
+                        label: Text(att.name, overflow: TextOverflow.ellipsis),
+                        onDeleted: () => setState(() {
+                          _keptAttachments.remove(att);
+                          _removedAttachments.add(att);
+                        }),
+                      ),
+                    for (final att in _addedAttachments)
+                      InputChip(
+                        avatar: Icon(
+                          att.mimeType.startsWith('image/')
+                              ? Icons.image_outlined
+                              : Icons.insert_drive_file_outlined,
+                          size: 16,
+                        ),
+                        label: Text(att.name, overflow: TextOverflow.ellipsis),
+                        onDeleted: () =>
+                            setState(() => _addedAttachments.remove(att)),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
-    ),
     );
   }
 }

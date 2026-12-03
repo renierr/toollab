@@ -13,10 +13,11 @@ class CaseLogColors {
     CaseStatus.closed => AppTheme.statusGreen,
   };
 
-  static Color forDirection(CaseEntryDirection direction) => switch (direction) {
-    CaseEntryDirection.outgoing => AppTheme.accentBlue,
-    CaseEntryDirection.incoming => AppTheme.accentGreen,
-    CaseEntryDirection.call => AppTheme.accentAmberLight,
-    CaseEntryDirection.note => AppTheme.accentPurple,
-  };
+  static Color forDirection(CaseEntryDirection direction) =>
+      switch (direction) {
+        CaseEntryDirection.outgoing => AppTheme.accentBlue,
+        CaseEntryDirection.incoming => AppTheme.accentGreen,
+        CaseEntryDirection.call => AppTheme.accentAmberLight,
+        CaseEntryDirection.note => AppTheme.accentPurple,
+      };
 }

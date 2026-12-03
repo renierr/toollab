@@ -19,6 +19,7 @@ class CaseEditResult {
   final String summary;
   final String nextStep;
   final int? deadlineAt;
+  final List<String> tags;
 
   const CaseEditResult({
     required this.title,
@@ -28,6 +29,7 @@ class CaseEditResult {
     required this.summary,
     required this.nextStep,
     this.deadlineAt,
+    this.tags = const [],
   });
 }
 
@@ -50,15 +52,18 @@ class CaseEditPage extends StatefulWidget {
 class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
   late final TextEditingController _title;
   late final TextEditingController _contactInput;
+  late final TextEditingController _tagInput;
   late final TextEditingController _reference;
   late final MarkdownTextEditingController _summary;
   late final TextEditingController _nextStep;
   late List<String> _contacts;
+  late List<String> _tags;
   late CaseStatus _status;
   DateTime? _deadline;
   String? _titleError;
   late final String _initialTitle;
   late final List<String> _initialContacts;
+  late final List<String> _initialTags;
   late final String _initialReference;
   late final CaseStatus _initialStatus;
   late final String _initialSummary;
@@ -71,6 +76,7 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
     final e = widget.existing;
     _initialTitle = e?.title ?? '';
     _initialContacts = [...?e?.contacts];
+    _initialTags = [...?e?.tags];
     _initialReference = e?.reference ?? '';
     _initialStatus = e?.status ?? CaseStatus.actionNeeded;
     _initialSummary = e?.summary ?? '';
@@ -78,6 +84,7 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
     _initialDeadline = e?.deadline;
     _title = TextEditingController(text: _initialTitle);
     _contactInput = TextEditingController();
+    _tagInput = TextEditingController();
     _reference = TextEditingController(text: _initialReference);
     _summary = MarkdownTextEditingController(
       text: _initialSummary,
@@ -85,10 +92,12 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
     );
     _nextStep = TextEditingController(text: _initialNextStep);
     _contacts = [..._initialContacts];
+    _tags = [..._initialTags];
     _status = _initialStatus;
     _deadline = _initialDeadline;
     onDispose(_title.dispose);
     onDispose(_contactInput.dispose);
+    onDispose(_tagInput.dispose);
     onDispose(_reference.dispose);
     onDispose(_summary.dispose);
     onDispose(_nextStep.dispose);
@@ -97,7 +106,9 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
   bool get _hasChanges =>
       _title.text != _initialTitle ||
       _contactInput.text.trim().isNotEmpty ||
+      _tagInput.text.trim().isNotEmpty ||
       !listEquals(_contacts, _initialContacts) ||
+      !listEquals(_tags, _initialTags) ||
       _reference.text != _initialReference ||
       _status != _initialStatus ||
       _summary.text != _initialSummary ||
@@ -130,6 +141,21 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
     _contactInput.clear();
   }
 
+  void _addTag() {
+    final raw = _tagInput.text.trim();
+    if (raw.isEmpty) return;
+    final parts = raw
+        .split(RegExp(r'[,;]'))
+        .map((s) => s.trim().replaceFirst(RegExp(r'^#+'), ''))
+        .where((s) => s.isNotEmpty);
+    setState(() {
+      for (final tag in parts) {
+        if (!_tags.contains(tag)) _tags.add(tag);
+      }
+    });
+    _tagInput.clear();
+  }
+
   Future<void> _pickDeadline() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -151,11 +177,17 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
       setState(() => _titleError = l10n.caseLogTitleRequired);
       return;
     }
-    // Include any pending typed contact that the user did not hit "+" on yet.
-    final pending = _contactInput.text.trim();
+    // Include any pending typed contact/tag that the user did not hit "+" on yet.
+    final pendingContact = _contactInput.text.trim();
     final contacts = [
       ..._contacts,
-      if (pending.isNotEmpty && !_contacts.contains(pending)) pending,
+      if (pendingContact.isNotEmpty && !_contacts.contains(pendingContact))
+        pendingContact,
+    ];
+    final pendingTag = _tagInput.text.trim().replaceFirst(RegExp(r'^#+'), '');
+    final tags = [
+      ..._tags,
+      if (pendingTag.isNotEmpty && !_tags.contains(pendingTag)) pendingTag,
     ];
     Navigator.of(context).pop(
       CaseEditResult(
@@ -166,6 +198,7 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
         summary: _summary.text.trim(),
         nextStep: _nextStep.text.trim(),
         deadlineAt: _deadline?.millisecondsSinceEpoch,
+        tags: tags,
       ),
     );
   }
@@ -182,166 +215,214 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
         if (!didPop) _handleBack();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.existing == null ? l10n.caseLogNewCase : l10n.caseLogEditCase,
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilledButton(
-              onPressed: _submit,
-              child: Text(l10n.commonSave),
-            ),
+        appBar: AppBar(
+          title: Text(
+            widget.existing == null
+                ? l10n.caseLogNewCase
+                : l10n.caseLogEditCase,
           ),
-        ],
-      ),
-      body: ReadableScrollPadding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
-        builder: (context, padding) => ListView(
-          padding: padding,
-          children: [
-            Semantics(
-              container: true,
-              explicitChildNodes: true,
-              child: TextField(
-                controller: _title,
-                autofocus: widget.existing == null,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.caseLogFieldTitle,
-                  hintText: l10n.caseLogFieldTitleHint,
-                  errorText: _titleError,
-                  border: const OutlineInputBorder(),
-                ),
-                onChanged: (_) {
-                  if (_titleError != null) setState(() => _titleError = null);
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.caseLogContacts,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _contactInput,
-                    textCapitalization: TextCapitalization.words,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _addContact(),
-                    decoration: InputDecoration(
-                      hintText: l10n.caseLogAddContactHint,
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
-                  onPressed: _addContact,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: Text(l10n.caseLogAddContact),
-                ),
-              ],
-            ),
-            if (_contacts.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final contact in _contacts)
-                    InputChip(
-                      avatar: const Icon(Icons.person_outline, size: 16),
-                      label: Text(contact),
-                      onDeleted: () => setState(() => _contacts.remove(contact)),
-                    ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 16),
-            TextField(
-              controller: _reference,
-              decoration: InputDecoration(
-                labelText: l10n.caseLogFieldReference,
-                hintText: l10n.caseLogFieldReferenceHint,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.caseLogFieldStatus,
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final s in CaseStatus.values)
-                  ChoiceChip(
-                    label: Text(CaseLogExport.statusLabel(s, l10n)),
-                    selected: _status == s,
-                    onSelected: (_) => setState(() => _status = s),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _pickDeadline,
-                  icon: const Icon(Icons.event_outlined, size: 18),
-                  label: Text(
-                    _deadline == null
-                        ? l10n.caseLogFieldDeadline
-                        : dateFmt.format(_deadline!),
-                  ),
-                ),
-                if (_deadline != null)
-                  IconButton(
-                    icon: const Icon(Icons.close, size: 18),
-                    tooltip: l10n.caseLogNoDeadline,
-                    onPressed: () => setState(() => _deadline = null),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            MarkdownEditorField(
-              controller: _summary,
-              label: l10n.caseLogFieldSummary,
-              hint: l10n.caseLogFieldSummaryHint,
-              minLines: 4,
-              accentColor: AppTheme.accentAmberLight,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _nextStep,
-              maxLines: 3,
-              minLines: 1,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.caseLogFieldNextStep,
-                hintText: l10n.caseLogFieldNextStepHint,
-                alignLabelWithHint: true,
-                border: const OutlineInputBorder(),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton(
+                onPressed: _submit,
+                child: Text(l10n.commonSave),
               ),
             ),
           ],
         ),
+        body: ReadableScrollPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+          builder: (context, padding) => ListView(
+            padding: padding,
+            children: [
+              Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: TextField(
+                  controller: _title,
+                  autofocus: widget.existing == null,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: l10n.caseLogFieldTitle,
+                    hintText: l10n.caseLogFieldTitleHint,
+                    errorText: _titleError,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) {
+                    if (_titleError != null) setState(() => _titleError = null);
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.caseLogContacts,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _contactInput,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addContact(),
+                      decoration: InputDecoration(
+                        hintText: l10n.caseLogAddContactHint,
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: _addContact,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(l10n.caseLogAddContact),
+                  ),
+                ],
+              ),
+              if (_contacts.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final contact in _contacts)
+                      InputChip(
+                        avatar: const Icon(Icons.person_outline, size: 16),
+                        label: Text(contact),
+                        onDeleted: () =>
+                            setState(() => _contacts.remove(contact)),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: _reference,
+                decoration: InputDecoration(
+                  labelText: l10n.caseLogFieldReference,
+                  hintText: l10n.caseLogFieldReferenceHint,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.caseLogFieldStatus,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final s in CaseStatus.values)
+                    ChoiceChip(
+                      label: Text(CaseLogExport.statusLabel(s, l10n)),
+                      selected: _status == s,
+                      onSelected: (_) => setState(() => _status = s),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _pickDeadline,
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text(
+                      _deadline == null
+                          ? l10n.caseLogFieldDeadline
+                          : dateFmt.format(_deadline!),
+                    ),
+                  ),
+                  if (_deadline != null)
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      tooltip: l10n.caseLogNoDeadline,
+                      onPressed: () => setState(() => _deadline = null),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              MarkdownEditorField(
+                controller: _summary,
+                label: l10n.caseLogFieldSummary,
+                hint: l10n.caseLogFieldSummaryHint,
+                minLines: 4,
+                accentColor: AppTheme.accentAmberLight,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _nextStep,
+                maxLines: 3,
+                minLines: 1,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l10n.caseLogFieldNextStep,
+                  hintText: l10n.caseLogFieldNextStepHint,
+                  alignLabelWithHint: true,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.caseLogFieldTags,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _tagInput,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _addTag(),
+                      decoration: InputDecoration(
+                        hintText: l10n.caseLogAddTagHint,
+                        isDense: true,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: _addTag,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(l10n.caseLogAddContact),
+                  ),
+                ],
+              ),
+              if (_tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final tag in _tags)
+                      InputChip(
+                        avatar: const Icon(Icons.tag, size: 16),
+                        label: Text(tag),
+                        onDeleted: () => setState(() => _tags.remove(tag)),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
-    ),
     );
   }
 }

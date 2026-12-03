@@ -8731,6 +8731,65 @@
   "caseLogImportPromptCopied": "AI prompt copied to clipboard",
   "caseLogImportAiPromptTitle": "Ready-to-use AI prompt",
   "caseLogImportFormatSummary": "Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).",
+  "caseLogFieldTags": "Tags",
+  "caseLogAddTagHint": "Add tag (e.g. housing, warranty)...",
+  "caseLogDeleteAttachmentConfirm": "Delete attachment \"{name}\"?",
+  "@caseLogDeleteAttachmentConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogNoMatches": "No matching cases",
+  "caseLogFileReadError": "Could not read file: {error}",
+  "@caseLogFileReadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogAiContextCopy": "Copy AI context",
+  "caseLogAiContextCopied": "Case context & AI prompt copied to clipboard",
+  "caseLogAiContextSaveFile": "Save AI context (.md)",
+  "caseLogAppendMenu": "Append from Markdown",
+  "caseLogAppendTitle": "Update case from Markdown",
+  "caseLogAppendButton": "Apply update",
+  "caseLogAppendNothingError": "No new entries or changed fields detected.",
+  "caseLogAppendSuccessSnack": "Updated \"{title}\" (+{count} new entries)",
+  "@caseLogAppendSuccessSnack": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caseLogAppendDuplicatesSkipped": "{count, plural, =1{1 existing entry skipped} other{{count} existing entries skipped}}",
+  "@caseLogAppendDuplicatesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caseLogAppendNewEntries": "{count, plural, =0{No new entries} =1{1 new entry} other{{count} new entries}}",
+  "@caseLogAppendNewEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caseLogAppendUpdateSummary": "Update summary",
+  "caseLogAppendUpdateMeta": "Update case metadata (status, deadline, next step, contacts/tags)",
+  "caseLogAppendGuideSubtitle": "Paste new timeline entries or status updates from your AI chat to append to this case",
+  "caseLogAppendFormatSummary": "Paste new `### YYYY-MM-DD HH:MM | direction | channel | subject` entries (with or without `## Timeline`). Optionally include YAML frontmatter (`status`, `deadline`, `next_step`, `contacts`, `tags`) or `## Summary` to update the case. Already existing entries are skipped automatically.",
+  "caseLogPdfAttachmentIndex": "Attachment Index",
+  "caseLogPdfAttachmentCaseLevel": "General case file",
   "markdownPasteAsMarkdown": "Paste Markdown",
   "markdownPasteEmpty": "Clipboard is empty",
   "markdownRawSyntax": "Markdown syntax",

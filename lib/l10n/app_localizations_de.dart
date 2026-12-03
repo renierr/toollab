@@ -18854,6 +18854,99 @@ class AppLocalizationsDe extends AppLocalizations {
       'Starte die Datei mit YAML-Frontmatter (`---`) für title, status, contacts, reference, deadline, next_step und tags. Den aktuellen Stand unter `## Stand` und jeden chronologischen Eintrag unter `## Verlauf` als `### YYYY-MM-DD HH:MM | typ | kanal | betreff` (optional direkt darunter `Participants: ...`, dann Markdown-Text).';
 
   @override
+  String get caseLogFieldTags => 'Schlagworte';
+
+  @override
+  String get caseLogAddTagHint =>
+      'Schlagwort hinzufügen (z. B. Wohnung, Garantie)...';
+
+  @override
+  String caseLogDeleteAttachmentConfirm(String name) {
+    return 'Anhang „$name“ löschen?';
+  }
+
+  @override
+  String get caseLogNoMatches => 'Keine passenden Vorgänge';
+
+  @override
+  String caseLogFileReadError(String error) {
+    return 'Datei konnte nicht gelesen werden: $error';
+  }
+
+  @override
+  String get caseLogAiContextCopy => 'KI-Auszug kopieren';
+
+  @override
+  String get caseLogAiContextCopied =>
+      'Vorgangs-Auszug & KI-Prompt in Zwischenablage kopiert';
+
+  @override
+  String get caseLogAiContextSaveFile => 'KI-Auszug speichern (.md)';
+
+  @override
+  String get caseLogAppendMenu => 'Aus Markdown ergänzen';
+
+  @override
+  String get caseLogAppendTitle => 'Vorgang aus Markdown ergänzen';
+
+  @override
+  String get caseLogAppendButton => 'Änderungen übernehmen';
+
+  @override
+  String get caseLogAppendNothingError =>
+      'Keine neuen Einträge oder geänderten Felder erkannt.';
+
+  @override
+  String caseLogAppendSuccessSnack(String title, int count) {
+    return '„$title“ aktualisiert (+$count neue Einträge)';
+  }
+
+  @override
+  String caseLogAppendDuplicatesSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bereits vorhandene Einträge übersprungen',
+      one: '1 bereits vorhandener Eintrag übersprungen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String caseLogAppendNewEntries(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count neue Einträge',
+      one: '1 neuer Eintrag',
+      zero: 'Keine neuen Einträge',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caseLogAppendUpdateSummary =>
+      'Stand / Zusammenfassung aktualisieren';
+
+  @override
+  String get caseLogAppendUpdateMeta =>
+      'Metadaten aktualisieren (Status, Frist, Nächster Schritt, Kontakte/Tags)';
+
+  @override
+  String get caseLogAppendGuideSubtitle =>
+      'Neue Verlaufseinträge oder Stand-Updates aus dem KI-Chat an diesen Vorgang anhängen';
+
+  @override
+  String get caseLogAppendFormatSummary =>
+      'Füge neue `### YYYY-MM-DD HH:MM | typ | kanal | betreff`-Einträge ein (mit oder ohne `## Verlauf`). Optional YAML-Frontmatter (`status`, `deadline`, `next_step`, `contacts`, `tags`) oder `## Stand` zum Aktualisieren. Bereits vorhandene Einträge werden automatisch übersprungen.';
+
+  @override
+  String get caseLogPdfAttachmentIndex => 'Anlagenverzeichnis';
+
+  @override
+  String get caseLogPdfAttachmentCaseLevel => 'Allgemeiner Vorgangs-Anhang';
+
+  @override
   String get markdownPasteAsMarkdown => 'Markdown einfügen';
 
   @override

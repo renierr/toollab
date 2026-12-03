@@ -32,6 +32,30 @@ class MarkdownToPdfConverter {
   /// Emoji first, then the mono face for symbols Noto Sans lacks (→, ∞, ≥).
   static List<pw.Font> get _fallbackFonts => [_emojiFont!, _monoFont!];
 
+  static Future<pw.ThemeData> loadTheme() async {
+    await _ensureFonts();
+    return pw.ThemeData.withFont(
+      base: _bodyFont,
+      bold: _boldFont,
+      italic: _italicFont,
+      fontFallback: _fallbackFonts,
+    );
+  }
+
+  static Future<List<pw.Widget>> renderBlocks(
+    String markdown, {
+    PdfPageFormat pageFormat = PdfPageFormat.a4,
+  }) async {
+    if (markdown.trim().isEmpty) return const [];
+    _pageFormat = pageFormat;
+    await _ensureFonts();
+    final parser = md.Document(
+      encodeHtml: false,
+      extensionSet: md.ExtensionSet.gitHubFlavored,
+    );
+    return _buildBlocks(parser.parse(markdown));
+  }
+
   static Future<Uint8List> convert({
     required String markdown,
     String? title,

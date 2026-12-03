@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -83,6 +85,10 @@ class _TodoCaseSectionState extends State<TodoCaseSection> {
       ).showSnackBar(SnackBar(content: Text(l10n.todoCaseConvertedSnack)));
       caseState.selectCase(created.shortId);
       await context.push(CaseLogTool.config.route);
+      if (mounted) {
+        final refreshed = context.read<CaseLogState>();
+        if (!refreshed.loaded) unawaited(refreshed.load());
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -92,6 +98,9 @@ class _TodoCaseSectionState extends State<TodoCaseSection> {
     final caseState = context.read<CaseLogState>();
     caseState.selectCase(caseId);
     await context.push(CaseLogTool.config.route);
+    if (!mounted) return;
+    final refreshed = context.read<CaseLogState>();
+    if (!refreshed.loaded) unawaited(refreshed.load());
   }
 
   Future<void> _unlink(CaseRecord? linkedCase) async {

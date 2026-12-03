@@ -32848,6 +32848,132 @@ abstract class AppLocalizations {
   /// **'Start the file with YAML frontmatter (`---`) for title, status, contacts, reference, deadline, next_step and tags. Put the current status under `## Summary` and each chronological event under `## Timeline` as a `### YYYY-MM-DD HH:MM | direction | channel | subject` heading (optional `Participants: ...` line right below, then Markdown body).'**
   String get caseLogImportFormatSummary;
 
+  /// No description provided for @caseLogFieldTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get caseLogFieldTags;
+
+  /// No description provided for @caseLogAddTagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tag (e.g. housing, warranty)...'**
+  String get caseLogAddTagHint;
+
+  /// No description provided for @caseLogDeleteAttachmentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete attachment \"{name}\"?'**
+  String caseLogDeleteAttachmentConfirm(String name);
+
+  /// No description provided for @caseLogNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching cases'**
+  String get caseLogNoMatches;
+
+  /// No description provided for @caseLogFileReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read file: {error}'**
+  String caseLogFileReadError(String error);
+
+  /// No description provided for @caseLogAiContextCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy AI context'**
+  String get caseLogAiContextCopy;
+
+  /// No description provided for @caseLogAiContextCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Case context & AI prompt copied to clipboard'**
+  String get caseLogAiContextCopied;
+
+  /// No description provided for @caseLogAiContextSaveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Save AI context (.md)'**
+  String get caseLogAiContextSaveFile;
+
+  /// No description provided for @caseLogAppendMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Append from Markdown'**
+  String get caseLogAppendMenu;
+
+  /// No description provided for @caseLogAppendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update case from Markdown'**
+  String get caseLogAppendTitle;
+
+  /// No description provided for @caseLogAppendButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply update'**
+  String get caseLogAppendButton;
+
+  /// No description provided for @caseLogAppendNothingError.
+  ///
+  /// In en, this message translates to:
+  /// **'No new entries or changed fields detected.'**
+  String get caseLogAppendNothingError;
+
+  /// No description provided for @caseLogAppendSuccessSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated \"{title}\" (+{count} new entries)'**
+  String caseLogAppendSuccessSnack(String title, int count);
+
+  /// No description provided for @caseLogAppendDuplicatesSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 existing entry skipped} other{{count} existing entries skipped}}'**
+  String caseLogAppendDuplicatesSkipped(int count);
+
+  /// No description provided for @caseLogAppendNewEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new entries} =1{1 new entry} other{{count} new entries}}'**
+  String caseLogAppendNewEntries(int count);
+
+  /// No description provided for @caseLogAppendUpdateSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Update summary'**
+  String get caseLogAppendUpdateSummary;
+
+  /// No description provided for @caseLogAppendUpdateMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Update case metadata (status, deadline, next step, contacts/tags)'**
+  String get caseLogAppendUpdateMeta;
+
+  /// No description provided for @caseLogAppendGuideSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste new timeline entries or status updates from your AI chat to append to this case'**
+  String get caseLogAppendGuideSubtitle;
+
+  /// No description provided for @caseLogAppendFormatSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste new `### YYYY-MM-DD HH:MM | direction | channel | subject` entries (with or without `## Timeline`). Optionally include YAML frontmatter (`status`, `deadline`, `next_step`, `contacts`, `tags`) or `## Summary` to update the case. Already existing entries are skipped automatically.'**
+  String get caseLogAppendFormatSummary;
+
+  /// No description provided for @caseLogPdfAttachmentIndex.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment Index'**
+  String get caseLogPdfAttachmentIndex;
+
+  /// No description provided for @caseLogPdfAttachmentCaseLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'General case file'**
+  String get caseLogPdfAttachmentCaseLevel;
+
   /// No description provided for @markdownPasteAsMarkdown.
   ///
   /// In en, this message translates to:
