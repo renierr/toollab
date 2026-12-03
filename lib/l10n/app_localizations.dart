@@ -32679,6 +32679,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Case'**
   String get todoCaseBadge;
+
+  /// No description provided for @caseLogContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts / Involved parties'**
+  String get caseLogContacts;
+
+  /// No description provided for @caseLogAddContactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact (e.g. Landlord, CC: Lawyer)...'**
+  String get caseLogAddContactHint;
+
+  /// No description provided for @caseLogAddContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get caseLogAddContact;
+
+  /// No description provided for @caseLogEntryParticipants.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipients / Involved (To, CC, From)'**
+  String get caseLogEntryParticipants;
+
+  /// No description provided for @caseLogEntryParticipantsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recipient or CC...'**
+  String get caseLogEntryParticipantsHint;
+
+  /// No description provided for @caseLogLogNextStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Log as entry'**
+  String get caseLogLogNextStep;
+
+  /// No description provided for @caseLogTodoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Todo'**
+  String get caseLogTodoAdd;
+
+  /// No description provided for @caseLogTodoEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No follow-up todos linked yet'**
+  String get caseLogTodoEmpty;
+
+  /// No description provided for @caseLogMarkdownPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get caseLogMarkdownPreview;
+
+  /// No description provided for @caseLogMarkdownEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get caseLogMarkdownEdit;
+
+  /// No description provided for @caseLogToolbarQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get caseLogToolbarQuote;
 }
 
 class _AppLocalizationsDelegate

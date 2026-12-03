@@ -8692,5 +8692,16 @@
   "todoCaseOpen": "Open case",
   "todoCaseUnlink": "Unlink",
   "todoCaseConvertedSnack": "Case created and linked",
-  "todoCaseBadge": "Case"
+  "todoCaseBadge": "Case",
+  "caseLogContacts": "Contacts / Involved parties",
+  "caseLogAddContactHint": "Add contact (e.g. Landlord, CC: Lawyer)...",
+  "caseLogAddContact": "Add",
+  "caseLogEntryParticipants": "Recipients / Involved (To, CC, From)",
+  "caseLogEntryParticipantsHint": "Add recipient or CC...",
+  "caseLogLogNextStep": "Log as entry",
+  "caseLogTodoAdd": "Add Todo",
+  "caseLogTodoEmpty": "No follow-up todos linked yet",
+  "caseLogMarkdownPreview": "Preview",
+  "caseLogMarkdownEdit": "Edit",
+  "caseLogToolbarQuote": "Quote"
 }

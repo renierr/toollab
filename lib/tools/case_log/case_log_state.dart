@@ -144,7 +144,8 @@ class CaseLogState extends ChangeNotifier {
     if (entries != null) {
       for (final e in entries) {
         if (e.title.toLowerCase().contains(q) ||
-            e.body.toLowerCase().contains(q)) {
+            e.body.toLowerCase().contains(q) ||
+            e.participants.any((p) => p.toLowerCase().contains(q))) {
           return true;
         }
       }
@@ -235,7 +236,7 @@ class CaseLogState extends ChangeNotifier {
 
   Future<CaseRecord> createCase({
     required String title,
-    String counterparty = '',
+    List<String> contacts = const [],
     String reference = '',
     CaseStatus status = CaseStatus.actionNeeded,
     String summary = '',
@@ -246,10 +247,14 @@ class CaseLogState extends ChangeNotifier {
   }) async {
     if (!_loaded) await load();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final cleanContacts = [
+      for (final c in contacts)
+        if (c.trim().isNotEmpty) c.trim(),
+    ];
     final record = CaseRecord(
       shortId: _db.generateShortId(),
       title: title.trim(),
-      counterparty: counterparty.trim(),
+      contacts: cleanContacts,
       reference: reference.trim(),
       status: status,
       summary: summary.trim(),
@@ -314,9 +319,14 @@ class CaseLogState extends ChangeNotifier {
     required CaseEntryChannel channel,
     required String title,
     String body = '',
+    List<String> participants = const [],
   }) async {
     if (!_loaded) await load();
     final now = DateTime.now().millisecondsSinceEpoch;
+    final cleanParticipants = [
+      for (final p in participants)
+        if (p.trim().isNotEmpty) p.trim(),
+    ];
     final entry = CaseEntry(
       shortId: _db.generateShortId(),
       caseId: caseId,
@@ -325,6 +335,7 @@ class CaseLogState extends ChangeNotifier {
       channel: channel,
       title: title.trim(),
       body: body.trim(),
+      participants: cleanParticipants,
       createdAt: now,
       updatedAt: now,
     );

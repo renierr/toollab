@@ -6830,5 +6830,16 @@
   "todoCaseOpen": "Vorgang öffnen",
   "todoCaseUnlink": "Verknüpfung lösen",
   "todoCaseConvertedSnack": "Vorgang angelegt und verknüpft",
-  "todoCaseBadge": "Vorgang"
+  "todoCaseBadge": "Vorgang",
+  "caseLogContacts": "Kontakte / Beteiligte",
+  "caseLogAddContactHint": "Kontakt hinzufügen (z.B. Vermieter, CC: Mieterverein)...",
+  "caseLogAddContact": "Hinzufügen",
+  "caseLogEntryParticipants": "Empfänger / Beteiligte (An, CC, Von)",
+  "caseLogEntryParticipantsHint": "Empfänger oder CC hinzufügen...",
+  "caseLogLogNextStep": "Als Eintrag übernehmen",
+  "caseLogTodoAdd": "Todo anlegen",
+  "caseLogTodoEmpty": "Noch keine Nachfass-Todos verknüpft",
+  "caseLogMarkdownPreview": "Vorschau",
+  "caseLogMarkdownEdit": "Bearbeiten",
+  "caseLogToolbarQuote": "Zitat"
 }

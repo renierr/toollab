@@ -15,7 +15,7 @@ enum CaseStatus {
 class CaseRecord {
   final String shortId;
   final String title;
-  final String counterparty;
+  final List<String> contacts;
   final String reference;
   final CaseStatus status;
   final String summary;
@@ -30,7 +30,7 @@ class CaseRecord {
   const CaseRecord({
     required this.shortId,
     required this.title,
-    this.counterparty = '',
+    this.contacts = const [],
     this.reference = '',
     this.status = CaseStatus.actionNeeded,
     this.summary = '',
@@ -42,6 +42,8 @@ class CaseRecord {
     required this.updatedAt,
     this.deleted = false,
   });
+
+  String get counterparty => contacts.join(', ');
 
   DateTime? get deadline => deadlineAt == null
       ? null
@@ -56,52 +58,70 @@ class CaseRecord {
     return d.isBefore(today);
   }
 
-  factory CaseRecord.fromMap(Map<String, Object?> map) => CaseRecord(
-    shortId: map['short_id'] as String? ?? '',
-    title: map['title'] as String? ?? '',
-    counterparty: map['counterparty'] as String? ?? '',
-    reference: map['reference'] as String? ?? '',
-    status: CaseStatus.fromName(map['status'] as String?),
-    summary: map['summary'] as String? ?? '',
-    nextStep: map['next_step'] as String? ?? '',
-    deadlineAt: map['deadline_at'] as int?,
-    linkedTodoId: map['linked_todo_id'] as String?,
-    tags: _decodeTags(map['tags'] as String?),
-    createdAt: map['created_at'] as int? ?? 0,
-    updatedAt: map['updated_at'] as int? ?? 0,
-    deleted: (map['deleted'] as int? ?? 0) == 1,
-  );
+  factory CaseRecord.fromMap(Map<String, Object?> map) {
+    final parsed = _decodeStringList(map['contacts'] as String?);
+    final legacy = (map['counterparty'] as String? ?? '').trim();
+    return CaseRecord(
+      shortId: map['short_id'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      contacts: parsed.isNotEmpty
+          ? parsed
+          : (legacy.isNotEmpty ? [legacy] : const []),
+      reference: map['reference'] as String? ?? '',
+      status: CaseStatus.fromName(map['status'] as String?),
+      summary: map['summary'] as String? ?? '',
+      nextStep: map['next_step'] as String? ?? '',
+      deadlineAt: map['deadline_at'] as int?,
+      linkedTodoId: map['linked_todo_id'] as String?,
+      tags: _decodeStringList(map['tags'] as String?),
+      createdAt: map['created_at'] as int? ?? 0,
+      updatedAt: map['updated_at'] as int? ?? 0,
+      deleted: (map['deleted'] as int? ?? 0) == 1,
+    );
+  }
 
   factory CaseRecord.fromJson(
     String shortId,
     Map<String, dynamic> json, {
     required int updatedAt,
     bool deleted = false,
-  }) => CaseRecord(
-    shortId: shortId,
-    title: json['title'] as String? ?? '',
-    counterparty: json['counterparty'] as String? ?? '',
-    reference: json['reference'] as String? ?? '',
-    status: CaseStatus.fromName(json['status'] as String?),
-    summary: json['summary'] as String? ?? '',
-    nextStep: json['nextStep'] as String? ?? '',
-    deadlineAt: json['deadlineAt'] as int?,
-    linkedTodoId: json['linkedTodoId'] as String?,
-    tags: [
-      for (final t in json['tags'] as List? ?? const [])
-        if (t is String) t,
-    ],
-    createdAt: json['createdAt'] as int? ?? updatedAt,
-    updatedAt: updatedAt,
-    deleted: deleted,
-  );
+  }) {
+    final parsed = [
+      for (final c in json['contacts'] as List? ?? const [])
+        if (c is String && c.trim().isNotEmpty) c.trim(),
+    ];
+    final legacy = (json['counterparty'] as String? ?? '').trim();
+    return CaseRecord(
+      shortId: shortId,
+      title: json['title'] as String? ?? '',
+      contacts: parsed.isNotEmpty
+          ? parsed
+          : (legacy.isNotEmpty ? [legacy] : const []),
+      reference: json['reference'] as String? ?? '',
+      status: CaseStatus.fromName(json['status'] as String?),
+      summary: json['summary'] as String? ?? '',
+      nextStep: json['nextStep'] as String? ?? '',
+      deadlineAt: json['deadlineAt'] as int?,
+      linkedTodoId: json['linkedTodoId'] as String?,
+      tags: [
+        for (final t in json['tags'] as List? ?? const [])
+          if (t is String) t,
+      ],
+      createdAt: json['createdAt'] as int? ?? updatedAt,
+      updatedAt: updatedAt,
+      deleted: deleted,
+    );
+  }
 
-  static List<String> _decodeTags(String? raw) {
+  static List<String> _decodeStringList(String? raw) {
     if (raw == null || raw.isEmpty) return const [];
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return [for (final t in decoded) if (t is String) t];
+      return [
+        for (final t in decoded)
+          if (t is String && t.trim().isNotEmpty) t.trim(),
+      ];
     } catch (_) {
       return const [];
     }
@@ -111,6 +131,7 @@ class CaseRecord {
     'short_id': shortId,
     'title': title,
     'counterparty': counterparty,
+    'contacts': jsonEncode(contacts),
     'reference': reference,
     'status': status.name,
     'summary': summary,
@@ -126,6 +147,7 @@ class CaseRecord {
   Map<String, dynamic> toJson() => {
     'title': title,
     'counterparty': counterparty,
+    'contacts': contacts,
     'reference': reference,
     'status': status.name,
     'summary': summary,
@@ -138,7 +160,7 @@ class CaseRecord {
 
   CaseRecord copyWith({
     String? title,
-    String? counterparty,
+    List<String>? contacts,
     String? reference,
     CaseStatus? status,
     String? summary,
@@ -152,7 +174,7 @@ class CaseRecord {
   }) => CaseRecord(
     shortId: shortId,
     title: title ?? this.title,
-    counterparty: counterparty ?? this.counterparty,
+    contacts: contacts ?? this.contacts,
     reference: reference ?? this.reference,
     status: status ?? this.status,
     summary: summary ?? this.summary,

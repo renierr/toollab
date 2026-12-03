@@ -18622,4 +18622,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todoCaseBadge => 'Case';
+
+  @override
+  String get caseLogContacts => 'Contacts / Involved parties';
+
+  @override
+  String get caseLogAddContactHint =>
+      'Add contact (e.g. Landlord, CC: Lawyer)...';
+
+  @override
+  String get caseLogAddContact => 'Add';
+
+  @override
+  String get caseLogEntryParticipants => 'Recipients / Involved (To, CC, From)';
+
+  @override
+  String get caseLogEntryParticipantsHint => 'Add recipient or CC...';
+
+  @override
+  String get caseLogLogNextStep => 'Log as entry';
+
+  @override
+  String get caseLogTodoAdd => 'Add Todo';
+
+  @override
+  String get caseLogTodoEmpty => 'No follow-up todos linked yet';
+
+  @override
+  String get caseLogMarkdownPreview => 'Preview';
+
+  @override
+  String get caseLogMarkdownEdit => 'Edit';
+
+  @override
+  String get caseLogToolbarQuote => 'Quote';
 }

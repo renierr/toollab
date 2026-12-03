@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum CaseEntryDirection {
   outgoing,
   incoming,
@@ -32,6 +34,7 @@ class CaseEntry {
   final CaseEntryChannel channel;
   final String title;
   final String body;
+  final List<String> participants;
   final int createdAt;
   final int updatedAt;
   final bool deleted;
@@ -44,6 +47,7 @@ class CaseEntry {
     required this.channel,
     required this.title,
     this.body = '',
+    this.participants = const [],
     required this.createdAt,
     required this.updatedAt,
     this.deleted = false,
@@ -59,6 +63,7 @@ class CaseEntry {
     channel: CaseEntryChannel.fromName(map['channel'] as String?),
     title: map['title'] as String? ?? '',
     body: map['body'] as String? ?? '',
+    participants: _decodeList(map['participants'] as String?),
     createdAt: map['created_at'] as int? ?? 0,
     updatedAt: map['updated_at'] as int? ?? 0,
     deleted: (map['deleted'] as int? ?? 0) == 1,
@@ -77,10 +82,28 @@ class CaseEntry {
     channel: CaseEntryChannel.fromName(json['channel'] as String?),
     title: json['title'] as String? ?? '',
     body: json['body'] as String? ?? '',
+    participants: [
+      for (final p in json['participants'] as List? ?? const [])
+        if (p is String && p.trim().isNotEmpty) p.trim(),
+    ],
     createdAt: json['createdAt'] as int? ?? updatedAt,
     updatedAt: updatedAt,
     deleted: deleted,
   );
+
+  static List<String> _decodeList(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [
+        for (final p in decoded)
+          if (p is String && p.trim().isNotEmpty) p.trim(),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
 
   Map<String, Object?> toRow() => {
     'short_id': shortId,
@@ -90,6 +113,7 @@ class CaseEntry {
     'channel': channel.name,
     'title': title,
     'body': body,
+    'participants': jsonEncode(participants),
     'created_at': createdAt,
     'updated_at': updatedAt,
     'deleted': deleted ? 1 : 0,
@@ -102,6 +126,7 @@ class CaseEntry {
     'channel': channel.name,
     'title': title,
     'body': body,
+    'participants': participants,
     'createdAt': createdAt,
   };
 
@@ -111,6 +136,7 @@ class CaseEntry {
     CaseEntryChannel? channel,
     String? title,
     String? body,
+    List<String>? participants,
     int? updatedAt,
     bool? deleted,
   }) => CaseEntry(
@@ -121,6 +147,7 @@ class CaseEntry {
     channel: channel ?? this.channel,
     title: title ?? this.title,
     body: body ?? this.body,
+    participants: participants ?? this.participants,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deleted: deleted ?? this.deleted,

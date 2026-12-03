@@ -14,7 +14,7 @@ import 'package:tool_lab/widgets/text_ai_sheet.dart';
 import 'package:tool_lab/widgets/zoomable_area.dart';
 import 'package:tool_lab/widgets/responsive_alert_dialog.dart';
 import 'package:tool_lab/tools/notes/widgets/tag_input.dart';
-import 'package:tool_lab/tools/notes/widgets/markdown_text_editing_controller.dart';
+import 'package:tool_lab/widgets/markdown_text_editing_controller.dart';
 import 'package:tool_lab/tools/notes/widgets/note_editor_toolbar.dart';
 import 'package:tool_lab/tools/notes/widgets/note_editor_text_field.dart';
 import 'package:tool_lab/tools/notes/note_image_helper.dart';

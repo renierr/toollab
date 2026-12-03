@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/theme/theme.dart';
-import 'package:tool_lab/tools/notes/widgets/markdown_span_builder.dart';
+import 'package:tool_lab/widgets/markdown_span_builder.dart';
 
 class MarkdownTextEditingController extends TextEditingController {
   bool showRawSource;

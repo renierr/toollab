@@ -671,6 +671,24 @@ class TodoState extends ChangeNotifier {
     await updateTask(task.copyWith(dueAt: () => dueAt, dueHasTime: false));
   }
 
+  /// All tasks linked to [caseId] (open first, then completed).
+  List<TodoTask> tasksForCase(String caseId, {String? legacyLinkedId}) {
+    final matched = [
+      for (final t in _tasks)
+        if (t.caseId == caseId ||
+            (legacyLinkedId != null && t.shortId == legacyLinkedId))
+          t,
+    ];
+    matched.sort((a, b) {
+      if (a.completed != b.completed) return a.completed ? 1 : -1;
+      final aDue = a.dueAt ?? 1 << 62;
+      final bDue = b.dueAt ?? 1 << 62;
+      if (aDue != bDue) return aDue.compareTo(bDue);
+      return b.updatedAt.compareTo(a.updatedAt);
+    });
+    return matched;
+  }
+
   Future<TodoUndo> toggleCompleted(TodoTask task) async {
     if (task.completed) {
       await _saveTasks([

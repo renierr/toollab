@@ -60,9 +60,9 @@ class CaseLogExport {
       ..writeln('# ${record.title}')
       ..writeln()
       ..writeln('- **${l10n.caseLogFieldStatus}:** ${statusLabel(record.status, l10n)}');
-    if (record.counterparty.isNotEmpty) {
+    if (record.contacts.isNotEmpty) {
       buf.writeln(
-        '- **${l10n.caseLogFieldCounterparty}:** ${record.counterparty}',
+        '- **${l10n.caseLogContacts}:** ${record.contacts.join(', ')}',
       );
     }
     if (record.reference.isNotEmpty) {
@@ -105,6 +105,11 @@ class CaseLogExport {
         buf.writeln(
           '### ${dtFmt.format(entry.occurred)} — [$dir · $ch] ${entry.title}',
         );
+        if (entry.participants.isNotEmpty) {
+          buf.writeln(
+            '_${l10n.caseLogEntryParticipants}: ${entry.participants.join(', ')}_',
+          );
+        }
         if (entry.body.isNotEmpty) {
           buf
             ..writeln()
@@ -198,8 +203,8 @@ class CaseLogExport {
                   l10n.caseLogFieldStatus,
                   statusLabel(record.status, l10n),
                 ),
-                if (record.counterparty.isNotEmpty)
-                  _metaLine(l10n.caseLogFieldCounterparty, record.counterparty),
+                if (record.contacts.isNotEmpty)
+                  _metaLine(l10n.caseLogContacts, record.contacts.join(', ')),
                 if (record.reference.isNotEmpty)
                   _metaLine(l10n.caseLogFieldReference, record.reference),
                 if (record.deadline != null)
@@ -287,6 +292,16 @@ class CaseLogExport {
                         fontWeight: pw.FontWeight.bold,
                       ),
                     ),
+                    if (entry.participants.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        '${l10n.caseLogEntryParticipants}: ${entry.participants.join(', ')}',
+                        style: const pw.TextStyle(
+                          fontSize: 8.5,
+                          color: PdfColors.grey700,
+                        ),
+                      ),
+                    ],
                     if (entry.body.isNotEmpty) ...[
                       pw.SizedBox(height: 4),
                       pw.Text(

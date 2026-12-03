@@ -18,14 +18,15 @@ import 'package:tool_lab/tools/case_log/case_log_state.dart';
 import 'package:tool_lab/tools/case_log/models/case_attachment.dart';
 import 'package:tool_lab/tools/case_log/models/case_entry.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
-import 'package:tool_lab/tools/case_log/widgets/case_edit_dialog.dart';
-import 'package:tool_lab/tools/case_log/widgets/case_entry_dialog.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_edit_page.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_entry_edit_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_status_chip.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_timeline_tile.dart';
 import 'package:tool_lab/tools/todo/config.dart';
 import 'package:tool_lab/tools/todo/models/todo_task.dart';
 import 'package:tool_lab/tools/todo/todo_state.dart';
 import 'package:tool_lab/widgets/confirm_action_dialog.dart';
+import 'package:tool_lab/widgets/markdown_view.dart';
 
 class CaseDetailPane extends StatefulWidget {
   final String caseId;
@@ -53,12 +54,12 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
   }
 
   Future<void> _editCase(CaseRecord record) async {
-    final result = await CaseEditDialog.show(context, existing: record);
+    final result = await CaseEditPage.push(context, existing: record);
     if (result == null || !mounted) return;
     await context.read<CaseLogState>().updateCase(
       record.copyWith(
         title: result.title,
-        counterparty: result.counterparty,
+        contacts: result.contacts,
         reference: result.reference,
         status: result.status,
         summary: result.summary,
@@ -78,21 +79,29 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       confirmLabel: l10n.commonDelete,
     );
     if (confirmed != true || !mounted) return;
-    final todoId = record.linkedTodoId;
-    if (todoId != null) {
-      final todoState = context.read<TodoState>();
-      final linked = todoState.taskById(todoId);
-      if (linked != null && linked.caseId == record.shortId) {
-        await todoState.setCaseId(linked, null);
-      }
+    final todoState = context.read<TodoState>();
+    final linked = todoState.tasksForCase(
+      record.shortId,
+      legacyLinkedId: record.linkedTodoId,
+    );
+    for (final t in linked) {
+      await todoState.setCaseId(t, null);
     }
     if (!mounted) return;
     await context.read<CaseLogState>().deleteCase(record.shortId);
     widget.onDeleted?.call();
   }
 
-  Future<void> _addEntry(CaseRecord record) async {
-    final result = await CaseEntryDialog.show(context);
+  Future<void> _addEntry(
+    CaseRecord record, {
+    String? initialTitle,
+    bool clearNextStepOnSave = false,
+  }) async {
+    final result = await CaseEntryEditPage.push(
+      context,
+      suggestedContacts: record.contacts,
+      initialTitle: initialTitle,
+    );
     if (result == null || !mounted) return;
     final state = context.read<CaseLogState>();
     final entry = await state.addEntry(
@@ -102,6 +111,7 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       channel: result.channel,
       title: result.title,
       body: result.body,
+      participants: result.participants,
     );
     for (final att in result.addedAttachments) {
       await state.addAttachment(
@@ -112,6 +122,12 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
         data: att.data,
       );
     }
+    if (clearNextStepOnSave) {
+      final latest = state.caseById(record.shortId);
+      if (latest != null) {
+        await state.updateCase(latest.copyWith(nextStep: ''));
+      }
+    }
   }
 
   Future<void> _editEntry(CaseRecord record, CaseEntry entry) async {
@@ -120,10 +136,11 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       record.shortId,
       entry.shortId,
     );
-    final result = await CaseEntryDialog.show(
+    final result = await CaseEntryEditPage.push(
       context,
       existing: entry,
       existingAttachments: existingAtts,
+      suggestedContacts: record.contacts,
     );
     if (result == null || !mounted) return;
     await state.updateEntry(
@@ -133,6 +150,7 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
         channel: result.channel,
         title: result.title,
         body: result.body,
+        participants: result.participants,
       ),
     );
     for (final removed in result.removedAttachments) {
@@ -255,23 +273,13 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
       dueAt: record.deadlineAt,
       note: record.summary,
     );
-    await caseState.setLinkedTodoId(record, task.shortId);
+    if (record.linkedTodoId == null) {
+      await caseState.setLinkedTodoId(record, task.shortId);
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(l10n.caseLogTodoCreatedSnack)));
-  }
-
-  Future<void> _syncTodoDeadline(CaseRecord record, TodoTask task) async {
-    final l10n = AppLocalizations.of(context);
-    await context.read<TodoState>().syncFollowUpDeadline(
-      task.shortId,
-      record.deadlineAt,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.caseLogTodoSyncedSnack)));
   }
 
   Future<void> _openLinkedTodo(TodoTask task) async {
@@ -293,10 +301,10 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
 
     final entries = state.entriesFor(record.shortId);
     final caseFiles = state.unattachedCaseFiles(record.shortId);
-    final linkedTodoId = record.linkedTodoId;
-    final linkedTask = linkedTodoId == null
-        ? null
-        : todoState.taskById(linkedTodoId);
+    final linkedTasks = todoState.tasksForCase(
+      record.shortId,
+      legacyLinkedId: record.linkedTodoId,
+    );
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
@@ -317,16 +325,25 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
           onChanged: (s) => state.setStatus(record, s),
         ),
         const SizedBox(height: 12),
-        _OverviewCard(record: record, onEdit: () => _editCase(record)),
+        _OverviewCard(
+          record: record,
+          onEdit: () => _editCase(record),
+          onSummaryChanged: (md) =>
+              state.updateCase(record.copyWith(summary: md)),
+          onLogNextStep: record.nextStep.isEmpty
+              ? null
+              : () => _addEntry(
+                  record,
+                  initialTitle: record.nextStep,
+                  clearNextStepOnSave: true,
+                ),
+        ),
         const SizedBox(height: 10),
         _TodoBridgeCard(
-          record: record,
-          linkedTask: linkedTask,
+          tasks: linkedTasks,
           onCreate: () => _createTodoFollowUp(record),
-          onOpen: linkedTask == null ? null : () => _openLinkedTodo(linkedTask),
-          onSyncDeadline: linkedTask == null
-              ? null
-              : () => _syncTodoDeadline(record, linkedTask),
+          onToggle: todoState.toggleCompleted,
+          onOpen: _openLinkedTodo,
         ),
         if (caseFiles.isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -426,6 +443,8 @@ class _CaseDetailPaneState extends State<CaseDetailPane> with DisposeCleanup {
               isLast: i == entries.length - 1,
               onEdit: () => _editEntry(record, entries[i]),
               onDelete: () => _deleteEntry(entries[i]),
+              onBodyUpdated: (md) =>
+                  state.updateEntry(entries[i].copyWith(body: md)),
               onOpenAttachment: _openAttachment,
             ),
       ],
@@ -456,83 +475,121 @@ class _HeaderRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return Row(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                record.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    record.title,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (record.reference.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      record.reference,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              if (record.counterparty.isNotEmpty ||
-                  record.reference.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    if (record.counterparty.isNotEmpty) record.counterparty,
-                    if (record.reference.isNotEmpty) record.reference,
-                  ].join(' · '),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+            ),
+            if (exporting)
+              const Padding(
+                padding: EdgeInsets.all(12),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            else
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.ios_share_outlined),
+                tooltip: l10n.caseLogExportPdf,
+                onSelected: (v) {
+                  if (v == 'pdf') onExportPdf();
+                  if (v == 'md') onExportMarkdown();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'pdf',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.picture_as_pdf_outlined),
+                      title: Text(l10n.caseLogExportPdf),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'md',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.description_outlined),
+                      title: Text(l10n.caseLogExportMarkdown),
+                    ),
+                  ),
+                ],
+              ),
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: l10n.caseLogEditCase,
+              onPressed: onEdit,
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.caseLogDeleteCase,
+              onPressed: onDelete,
+            ),
+          ],
+        ),
+        if (record.contacts.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final contact in record.contacts)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.person_outline,
+                        size: 14,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        contact,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
             ],
           ),
-        ),
-        if (exporting)
-          const Padding(
-            padding: EdgeInsets.all(12),
-            child: SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-          )
-        else
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.ios_share_outlined),
-            tooltip: l10n.caseLogExportPdf,
-            onSelected: (v) {
-              if (v == 'pdf') onExportPdf();
-              if (v == 'md') onExportMarkdown();
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'pdf',
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.picture_as_pdf_outlined),
-                  title: Text(l10n.caseLogExportPdf),
-                ),
-              ),
-              PopupMenuItem(
-                value: 'md',
-                child: ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.description_outlined),
-                  title: Text(l10n.caseLogExportMarkdown),
-                ),
-              ),
-            ],
-          ),
-        IconButton(
-          icon: const Icon(Icons.edit_outlined),
-          tooltip: l10n.caseLogEditCase,
-          onPressed: onEdit,
-        ),
-        IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: l10n.caseLogDeleteCase,
-          onPressed: onDelete,
-        ),
+        ],
       ],
     );
   }
@@ -572,8 +629,15 @@ class _StatusStrip extends StatelessWidget {
 class _OverviewCard extends StatelessWidget {
   final CaseRecord record;
   final VoidCallback onEdit;
+  final ValueChanged<String> onSummaryChanged;
+  final VoidCallback? onLogNextStep;
 
-  const _OverviewCard({required this.record, required this.onEdit});
+  const _OverviewCard({
+    required this.record,
+    required this.onEdit,
+    required this.onSummaryChanged,
+    this.onLogNextStep,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -587,105 +651,133 @@ class _OverviewCard extends StatelessWidget {
       color: scheme.surfaceContainerHigh,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.summarize_outlined, size: 18, color: scheme.primary),
-                  const SizedBox(width: 6),
-                  Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.summarize_outlined, size: 18, color: scheme.primary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.caseLogFieldSummary,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (record.deadline != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: (overdue ? AppTheme.statusRed : scheme.primary)
+                          .withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Text(
-                      l10n.caseLogFieldSummary,
-                      style: theme.textTheme.labelLarge?.copyWith(
+                      overdue
+                          ? l10n.caseLogDeadlineOverdue(
+                              dateFmt.format(record.deadline!),
+                            )
+                          : l10n.caseLogDeadlineDue(
+                              dateFmt.format(record.deadline!),
+                            ),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: overdue ? AppTheme.statusRed : scheme.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  if (record.deadline != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: (overdue ? AppTheme.statusRed : scheme.primary)
-                            .withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        overdue
-                            ? l10n.caseLogDeadlineOverdue(
-                                dateFmt.format(record.deadline!),
-                              )
-                            : l10n.caseLogDeadlineDue(
-                                dateFmt.format(record.deadline!),
-                              ),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: overdue ? AppTheme.statusRed : scheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  tooltip: l10n.caseLogEditCase,
+                  onPressed: onEdit,
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (record.summary.isNotEmpty)
+              MarkdownView(
+                data: record.summary,
+                accentColor: AppTheme.accentAmberLight,
+                onCheckboxToggled: onSummaryChanged,
+              )
+            else
+              InkWell(
+                onTap: onEdit,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                    l10n.caseLogFieldSummaryHint,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      fontStyle: FontStyle.italic,
                     ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                record.summary.isNotEmpty
-                    ? record.summary
-                    : l10n.caseLogFieldSummaryHint,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: record.summary.isNotEmpty
-                      ? scheme.onSurface
-                      : scheme.onSurfaceVariant,
-                  fontStyle: record.summary.isEmpty ? FontStyle.italic : null,
+                  ),
                 ),
               ),
-              if (record.nextStep.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.arrow_forward,
-                        size: 16,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.caseLogFieldNextStep,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
+            if (record.nextStep.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.arrow_forward,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l10n.caseLogFieldNextStep,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            Text(
-                              record.nextStep,
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ],
+                              Text(
+                                record.nextStep,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (onLogNextStep != null) ...[
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: onLogNextStep,
+                          icon: const Icon(Icons.playlist_add_check, size: 18),
+                          label: Text(l10n.caseLogLogNextStep),
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -693,18 +785,16 @@ class _OverviewCard extends StatelessWidget {
 }
 
 class _TodoBridgeCard extends StatelessWidget {
-  final CaseRecord record;
-  final TodoTask? linkedTask;
+  final List<TodoTask> tasks;
   final VoidCallback onCreate;
-  final VoidCallback? onOpen;
-  final VoidCallback? onSyncDeadline;
+  final ValueChanged<TodoTask> onToggle;
+  final ValueChanged<TodoTask> onOpen;
 
   const _TodoBridgeCard({
-    required this.record,
-    required this.linkedTask,
+    required this.tasks,
     required this.onCreate,
-    this.onOpen,
-    this.onSyncDeadline,
+    required this.onToggle,
+    required this.onOpen,
   });
 
   @override
@@ -713,21 +803,6 @@ class _TodoBridgeCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dateFmt = DateFormat.yMMMd(l10n.localeName);
-    final task = linkedTask;
-
-    final String subtitle;
-    if (task == null) {
-      subtitle = l10n.caseLogTodoCreate;
-    } else if (task.completed) {
-      subtitle = l10n.caseLogTodoLinkedDone;
-    } else if (task.due != null) {
-      subtitle = l10n.caseLogTodoLinkedDue(dateFmt.format(task.due!));
-    } else {
-      subtitle = l10n.caseLogTodoLinkedOpen;
-    }
-
-    final deadlineDiffers =
-        task != null && !task.completed && record.deadlineAt != task.dueAt;
 
     return Material(
       color: scheme.surfaceContainerHigh,
@@ -747,51 +822,84 @@ class _TodoBridgeCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.caseLogTodoSection,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    l10n.caseLogTodoSection,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: onCreate,
+                  icon: const Icon(Icons.add_task, size: 16),
+                  label: Text(l10n.caseLogTodoAdd),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                if (task == null || task.completed)
-                  FilledButton.tonalIcon(
-                    onPressed: onCreate,
-                    icon: const Icon(Icons.add_task, size: 18),
-                    label: Text(l10n.caseLogTodoCreate),
+            if (tasks.isEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.caseLogTodoEmpty,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 6),
+              for (final task in tasks)
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => onOpen(task),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: task.completed,
+                          onChanged: (_) => onToggle(task),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                task.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  decoration: task.completed
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                  color: task.completed
+                                      ? scheme.onSurfaceVariant
+                                      : scheme.onSurface,
+                                ),
+                              ),
+                              if (task.due != null)
+                                Text(
+                                  dateFmt.format(task.due!),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color:
+                                        !task.completed &&
+                                            task.isOverdue(DateTime.now())
+                                        ? AppTheme.statusRed
+                                        : scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.open_in_new,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
-                if (task != null)
-                  OutlinedButton.icon(
-                    onPressed: onOpen,
-                    icon: const Icon(Icons.open_in_new, size: 16),
-                    label: Text(l10n.caseLogTodoOpen),
-                  ),
-                if (deadlineDiffers && onSyncDeadline != null)
-                  OutlinedButton.icon(
-                    onPressed: onSyncDeadline,
-                    icon: const Icon(Icons.sync, size: 16),
-                    label: Text(l10n.caseLogTodoSyncDeadline),
-                  ),
-              ],
-            ),
+                ),
+            ],
           ],
         ),
       ),

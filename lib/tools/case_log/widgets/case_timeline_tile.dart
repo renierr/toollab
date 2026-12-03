@@ -2,11 +2,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/helpers/format_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/tools/case_log/case_log_colors.dart';
 import 'package:tool_lab/tools/case_log/case_log_export.dart';
 import 'package:tool_lab/tools/case_log/models/case_attachment.dart';
 import 'package:tool_lab/tools/case_log/models/case_entry.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_status_chip.dart';
+import 'package:tool_lab/widgets/markdown_view.dart';
 
 class CaseTimelineTile extends StatelessWidget {
   final CaseEntry entry;
@@ -15,6 +17,7 @@ class CaseTimelineTile extends StatelessWidget {
   final bool isLast;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final ValueChanged<String> onBodyUpdated;
   final ValueChanged<CaseAttachment> onOpenAttachment;
 
   const CaseTimelineTile({
@@ -25,6 +28,7 @@ class CaseTimelineTile extends StatelessWidget {
     required this.isLast,
     required this.onEdit,
     required this.onDelete,
+    required this.onBodyUpdated,
     required this.onOpenAttachment,
   });
 
@@ -44,15 +48,12 @@ class CaseTimelineTile extends StatelessWidget {
             width: 34,
             child: Column(
               children: [
-                Expanded(
-                  flex: 0,
-                  child: Container(
-                    width: 2,
-                    height: 12,
-                    color: isFirst
-                        ? Colors.transparent
-                        : scheme.outlineVariant.withValues(alpha: 0.7),
-                  ),
+                Container(
+                  width: 2,
+                  height: 12,
+                  color: isFirst
+                      ? Colors.transparent
+                      : scheme.outlineVariant.withValues(alpha: 0.7),
                 ),
                 Container(
                   width: 28,
@@ -163,13 +164,50 @@ class CaseTimelineTile extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (entry.body.isNotEmpty) ...[
+                      if (entry.participants.isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        SelectableText(
-                          entry.body,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurface.withValues(alpha: 0.9),
-                          ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (final p in entry.participants)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.person_outline,
+                                      size: 12,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      p,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (entry.body.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        MarkdownView(
+                          data: entry.body,
+                          accentColor: AppTheme.accentAmberLight,
+                          onCheckboxToggled: onBodyUpdated,
                         ),
                       ],
                       if (attachments.isNotEmpty) ...[

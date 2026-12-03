@@ -2,13 +2,16 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/tools/case_log/case_log_export.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
-import 'package:tool_lab/widgets/responsive_alert_dialog.dart';
+import 'package:tool_lab/widgets/markdown_editor_field.dart';
+import 'package:tool_lab/widgets/markdown_text_editing_controller.dart';
+import 'package:tool_lab/widgets/readable_width.dart';
 
 class CaseEditResult {
   final String title;
-  final String counterparty;
+  final List<String> contacts;
   final String reference;
   final CaseStatus status;
   final String summary;
@@ -17,7 +20,7 @@ class CaseEditResult {
 
   const CaseEditResult({
     required this.title,
-    required this.counterparty,
+    required this.contacts,
     required this.reference,
     required this.status,
     required this.summary,
@@ -26,29 +29,29 @@ class CaseEditResult {
   });
 }
 
-class CaseEditDialog extends StatefulWidget {
+class CaseEditPage extends StatefulWidget {
   final CaseRecord? existing;
 
-  const CaseEditDialog({super.key, this.existing});
+  const CaseEditPage({super.key, this.existing});
 
-  static Future<CaseEditResult?> show(
+  static Future<CaseEditResult?> push(
     BuildContext context, {
     CaseRecord? existing,
-  }) => showDialog<CaseEditResult>(
-    context: context,
-    builder: (_) => CaseEditDialog(existing: existing),
+  }) => Navigator.of(context).push<CaseEditResult>(
+    MaterialPageRoute(builder: (_) => CaseEditPage(existing: existing)),
   );
 
   @override
-  State<CaseEditDialog> createState() => _CaseEditDialogState();
+  State<CaseEditPage> createState() => _CaseEditPageState();
 }
 
-class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
+class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
   late final TextEditingController _title;
-  late final TextEditingController _counterparty;
+  late final TextEditingController _contactInput;
   late final TextEditingController _reference;
-  late final TextEditingController _summary;
+  late final MarkdownTextEditingController _summary;
   late final TextEditingController _nextStep;
+  late List<String> _contacts;
   late CaseStatus _status;
   DateTime? _deadline;
   String? _titleError;
@@ -58,17 +61,30 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
     super.initState();
     final e = widget.existing;
     _title = TextEditingController(text: e?.title ?? '');
-    _counterparty = TextEditingController(text: e?.counterparty ?? '');
+    _contactInput = TextEditingController();
     _reference = TextEditingController(text: e?.reference ?? '');
-    _summary = TextEditingController(text: e?.summary ?? '');
+    _summary = MarkdownTextEditingController(
+      text: e?.summary ?? '',
+      accentColor: AppTheme.accentAmberLight,
+    );
     _nextStep = TextEditingController(text: e?.nextStep ?? '');
+    _contacts = [...?e?.contacts];
     _status = e?.status ?? CaseStatus.actionNeeded;
     _deadline = e?.deadline;
     onDispose(_title.dispose);
-    onDispose(_counterparty.dispose);
+    onDispose(_contactInput.dispose);
     onDispose(_reference.dispose);
     onDispose(_summary.dispose);
     onDispose(_nextStep.dispose);
+  }
+
+  void _addContact() {
+    final value = _contactInput.text.trim();
+    if (value.isEmpty) return;
+    if (!_contacts.contains(value)) {
+      setState(() => _contacts.add(value));
+    }
+    _contactInput.clear();
   }
 
   Future<void> _pickDeadline() async {
@@ -80,7 +96,9 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
       lastDate: DateTime(now.year + 10),
     );
     if (picked != null) {
-      setState(() => _deadline = DateTime(picked.year, picked.month, picked.day));
+      setState(
+        () => _deadline = DateTime(picked.year, picked.month, picked.day),
+      );
     }
   }
 
@@ -90,10 +108,16 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
       setState(() => _titleError = l10n.caseLogTitleRequired);
       return;
     }
+    // Include any pending typed contact that the user did not hit "+" on yet.
+    final pending = _contactInput.text.trim();
+    final contacts = [
+      ..._contacts,
+      if (pending.isNotEmpty && !_contacts.contains(pending)) pending,
+    ];
     Navigator.of(context).pop(
       CaseEditResult(
         title: _title.text.trim(),
-        counterparty: _counterparty.text.trim(),
+        contacts: contacts,
         reference: _reference.text.trim(),
         status: _status,
         summary: _summary.text.trim(),
@@ -106,18 +130,28 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final dateFmt = DateFormat.yMMMd(l10n.localeName);
 
-    return ResponsiveAlertDialog(
-      scrollable: true,
-      title: Text(
-        widget.existing == null ? l10n.caseLogNewCase : l10n.caseLogEditCase,
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.existing == null ? l10n.caseLogNewCase : l10n.caseLogEditCase,
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilledButton(
+              onPressed: _submit,
+              child: Text(l10n.commonSave),
+            ),
+          ),
+        ],
       ),
-      content: SizedBox(
-        width: 460,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: ReadableScrollPadding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+        builder: (context, padding) => ListView(
+          padding: padding,
           children: [
             TextField(
               controller: _title,
@@ -127,32 +161,73 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
                 labelText: l10n.caseLogFieldTitle,
                 hintText: l10n.caseLogFieldTitleHint,
                 errorText: _titleError,
+                border: const OutlineInputBorder(),
               ),
               onChanged: (_) {
                 if (_titleError != null) setState(() => _titleError = null);
               },
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _counterparty,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: l10n.caseLogFieldCounterparty,
-                hintText: l10n.caseLogFieldCounterpartyHint,
+            const SizedBox(height: 16),
+            Text(
+              l10n.caseLogContacts,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _contactInput,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _addContact(),
+                    decoration: InputDecoration(
+                      hintText: l10n.caseLogAddContactHint,
+                      isDense: true,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  onPressed: _addContact,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(l10n.caseLogAddContact),
+                ),
+              ],
+            ),
+            if (_contacts.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final contact in _contacts)
+                    InputChip(
+                      avatar: const Icon(Icons.person_outline, size: 16),
+                      label: Text(contact),
+                      onDeleted: () => setState(() => _contacts.remove(contact)),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
             TextField(
               controller: _reference,
               decoration: InputDecoration(
                 labelText: l10n.caseLogFieldReference,
                 hintText: l10n.caseLogFieldReferenceHint,
+                border: const OutlineInputBorder(),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Text(
               l10n.caseLogFieldStatus,
-              style: Theme.of(context).textTheme.labelMedium,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -167,7 +242,7 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -190,40 +265,30 @@ class _CaseEditDialogState extends State<CaseEditDialog> with DisposeCleanup {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
-            TextField(
+            const SizedBox(height: 16),
+            MarkdownEditorField(
               controller: _summary,
-              maxLines: 3,
-              minLines: 2,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.caseLogFieldSummary,
-                hintText: l10n.caseLogFieldSummaryHint,
-                alignLabelWithHint: true,
-              ),
+              label: l10n.caseLogFieldSummary,
+              hint: l10n.caseLogFieldSummaryHint,
+              minLines: 4,
+              accentColor: AppTheme.accentAmberLight,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             TextField(
               controller: _nextStep,
-              maxLines: 2,
+              maxLines: 3,
               minLines: 1,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: l10n.caseLogFieldNextStep,
                 hintText: l10n.caseLogFieldNextStepHint,
                 alignLabelWithHint: true,
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.commonCancel),
-        ),
-        FilledButton(onPressed: _submit, child: Text(l10n.commonSave)),
-      ],
     );
   }
 }

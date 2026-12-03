@@ -10,7 +10,7 @@ import 'package:tool_lab/tools/case_log/config.dart';
 import 'package:tool_lab/tools/case_log/models/case_record.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_detail_pane.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_detail_page.dart';
-import 'package:tool_lab/tools/case_log/widgets/case_edit_dialog.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_edit_page.dart';
 import 'package:tool_lab/tools/case_log/widgets/case_list_pane.dart';
 import 'package:tool_lab/widgets/responsive_layout.dart';
 import 'package:tool_lab/widgets/tool_layout.dart';
@@ -44,12 +44,12 @@ class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
   }
 
   Future<void> _createCase(bool splitMode) async {
-    final result = await CaseEditDialog.show(context);
+    final result = await CaseEditPage.push(context);
     if (result == null || !mounted) return;
     final state = context.read<CaseLogState>();
     final created = await state.createCase(
       title: result.title,
-      counterparty: result.counterparty,
+      contacts: result.contacts,
       reference: result.reference,
       status: result.status,
       summary: result.summary,

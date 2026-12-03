@@ -48,7 +48,7 @@ class CaseLogDbHelper {
       CaseLogTool.config.id,
     );
     await db.migrate(
-      currentVersion: 1,
+      currentVersion: 2,
       onMigrate: (txn, oldVersion, newVersion) async {
         if (oldVersion < 1) {
           const sync = '''
@@ -100,6 +100,14 @@ class CaseLogDbHelper {
           await txn.execute(
             'CREATE INDEX idx_${txn.nameTable(attachmentsTable)}_case '
             'ON ${txn.nameTable(attachmentsTable)}(case_id)',
+          );
+        }
+        if (oldVersion < 2) {
+          await txn.execute(
+            "ALTER TABLE ${txn.nameTable(casesTable)} ADD COLUMN contacts TEXT NOT NULL DEFAULT '[]'",
+          );
+          await txn.execute(
+            "ALTER TABLE ${txn.nameTable(entriesTable)} ADD COLUMN participants TEXT NOT NULL DEFAULT '[]'",
           );
         }
       },

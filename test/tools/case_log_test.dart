@@ -37,7 +37,7 @@ void main() {
     final record = CaseRecord(
       shortId: 'case000001',
       title: 'Heating defect',
-      counterparty: 'Landlord GmbH',
+      contacts: const ['Landlord GmbH', 'CC: Tenants Union'],
       reference: 'AZ-42',
       status: CaseStatus.waiting,
       summary: 'Defect reported, waiting for technician date.',
@@ -56,6 +56,7 @@ void main() {
       channel: CaseEntryChannel.email,
       title: 'Sent initial defect notice',
       body: 'Requested repair within 14 days.',
+      participants: const ['Landlord GmbH', 'CC: Tenants Union'],
       createdAt: now,
       updatedAt: now,
     );
@@ -79,7 +80,10 @@ void main() {
 
     final casePayload = await delegate.getLocalRecordData('c_case000001');
     expect(casePayload?['title'], 'Heating defect');
-    expect(casePayload?['counterparty'], 'Landlord GmbH');
+    expect(casePayload?['contacts'], ['Landlord GmbH', 'CC: Tenants Union']);
+
+    final entryPayload = await delegate.getLocalRecordData('e_ent0000001');
+    expect(entryPayload?['participants'], ['Landlord GmbH', 'CC: Tenants Union']);
 
     final attPayload = await delegate.getLocalRecordData('a_att0000001');
     expect((attPayload?['data'] as Map)['__type'], 'blob');
@@ -109,7 +113,7 @@ void main() {
     final record = CaseRecord(
       shortId: 'exp1',
       title: 'Bedroom Heating',
-      counterparty: 'Hausverwaltung',
+      contacts: const ['Hausverwaltung', 'CC: Mieterverein'],
       reference: 'Ref 99',
       status: CaseStatus.deadline,
       summary: 'Still cold',
@@ -127,6 +131,7 @@ void main() {
         channel: CaseEntryChannel.email,
         title: 'Landlord replied',
         body: 'Technician scheduled',
+        participants: const ['Hausverwaltung'],
         createdAt: t2,
         updatedAt: t2,
       ),
@@ -138,6 +143,7 @@ void main() {
         channel: CaseEntryChannel.email,
         title: 'Initial notice',
         body: 'Radiator stays cold',
+        participants: const ['Hausverwaltung', 'CC: Mieterverein'],
         createdAt: t1,
         updatedAt: t1,
       ),
