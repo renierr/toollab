@@ -1,0 +1,373 @@
+import 'dart:typed_data';
+
+import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/tools/case_log/models/case_attachment.dart';
+import 'package:tool_lab/tools/case_log/models/case_entry.dart';
+import 'package:tool_lab/tools/case_log/models/case_record.dart';
+
+class CaseLogExport {
+  CaseLogExport._();
+
+  static String statusLabel(CaseStatus s, AppLocalizations l10n) => switch (s) {
+    CaseStatus.actionNeeded => l10n.caseLogStatusActionNeeded,
+    CaseStatus.waiting => l10n.caseLogStatusWaiting,
+    CaseStatus.deadline => l10n.caseLogStatusDeadline,
+    CaseStatus.closed => l10n.caseLogStatusClosed,
+  };
+
+  static String directionLabel(CaseEntryDirection d, AppLocalizations l10n) =>
+      switch (d) {
+        CaseEntryDirection.outgoing => l10n.caseLogDirOutgoing,
+        CaseEntryDirection.incoming => l10n.caseLogDirIncoming,
+        CaseEntryDirection.call => l10n.caseLogDirCall,
+        CaseEntryDirection.note => l10n.caseLogDirNote,
+      };
+
+  static String channelLabel(CaseEntryChannel c, AppLocalizations l10n) =>
+      switch (c) {
+        CaseEntryChannel.email => l10n.caseLogChannelEmail,
+        CaseEntryChannel.letter => l10n.caseLogChannelLetter,
+        CaseEntryChannel.phone => l10n.caseLogChannelPhone,
+        CaseEntryChannel.chat => l10n.caseLogChannelChat,
+        CaseEntryChannel.inPerson => l10n.caseLogChannelInPerson,
+        CaseEntryChannel.other => l10n.caseLogChannelOther,
+      };
+
+  static String sanitizeFileName(String title) {
+    final cleaned = title
+        .trim()
+        .replaceAll(RegExp(r'[^\w\s-]+', unicode: true), '')
+        .replaceAll(RegExp(r'\s+'), '_');
+    return cleaned.isEmpty ? 'case_protocol' : cleaned;
+  }
+
+  /// Chronological Markdown protocol (oldest first).
+  static String buildMarkdown({
+    required CaseRecord record,
+    required List<CaseEntry> entries,
+    required List<CaseAttachment> attachments,
+    required AppLocalizations l10n,
+  }) {
+    final dateFmt = DateFormat.yMMMd(l10n.localeName);
+    final dtFmt = DateFormat.yMMMd(l10n.localeName).add_Hm();
+    final chronological = [...entries]
+      ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
+
+    final buf = StringBuffer()
+      ..writeln('# ${record.title}')
+      ..writeln()
+      ..writeln('- **${l10n.caseLogFieldStatus}:** ${statusLabel(record.status, l10n)}');
+    if (record.counterparty.isNotEmpty) {
+      buf.writeln(
+        '- **${l10n.caseLogFieldCounterparty}:** ${record.counterparty}',
+      );
+    }
+    if (record.reference.isNotEmpty) {
+      buf.writeln('- **${l10n.caseLogFieldReference}:** ${record.reference}');
+    }
+    if (record.deadline != null) {
+      buf.writeln(
+        '- **${l10n.caseLogFieldDeadline}:** ${dateFmt.format(record.deadline!)}',
+      );
+    }
+    buf.writeln(
+      '- **${l10n.caseLogPdfGenerated(dtFmt.format(DateTime.now()))}**',
+    );
+    buf.writeln();
+
+    if (record.summary.isNotEmpty) {
+      buf
+        ..writeln('## ${l10n.caseLogFieldSummary}')
+        ..writeln()
+        ..writeln(record.summary)
+        ..writeln();
+    }
+    if (record.nextStep.isNotEmpty) {
+      buf
+        ..writeln('## ${l10n.caseLogFieldNextStep}')
+        ..writeln()
+        ..writeln(record.nextStep)
+        ..writeln();
+    }
+
+    buf
+      ..writeln('## ${l10n.caseLogTimelineTitle}')
+      ..writeln();
+    if (chronological.isEmpty) {
+      buf.writeln('_${l10n.caseLogTimelineEmpty}_');
+    } else {
+      for (final entry in chronological) {
+        final dir = directionLabel(entry.direction, l10n);
+        final ch = channelLabel(entry.channel, l10n);
+        buf.writeln(
+          '### ${dtFmt.format(entry.occurred)} — [$dir · $ch] ${entry.title}',
+        );
+        if (entry.body.isNotEmpty) {
+          buf
+            ..writeln()
+            ..writeln(entry.body);
+        }
+        final entryAtts = attachments.where((a) => a.entryId == entry.shortId);
+        if (entryAtts.isNotEmpty) {
+          buf.writeln();
+          buf.writeln('**${l10n.caseLogAttachments}:**');
+          for (final a in entryAtts) {
+            buf.writeln('- ${a.name}');
+          }
+        }
+        buf.writeln();
+      }
+    }
+
+    final caseAtts = attachments.where((a) => a.entryId == null);
+    if (caseAtts.isNotEmpty) {
+      buf
+        ..writeln('## ${l10n.caseLogAttachments}')
+        ..writeln();
+      for (final a in caseAtts) {
+        buf.writeln('- ${a.name}');
+      }
+      buf.writeln();
+    }
+
+    return buf.toString();
+  }
+
+  /// Chronological PDF protocol (oldest first) suitable as evidence record.
+  static Future<Uint8List> buildPdf({
+    required CaseRecord record,
+    required List<CaseEntry> entries,
+    required List<CaseAttachment> attachments,
+    required Future<Uint8List?> Function(String attachmentId) loadBytes,
+    required AppLocalizations l10n,
+  }) async {
+    final doc = pw.Document();
+    final dateFmt = DateFormat.yMMMd(l10n.localeName);
+    final dtFmt = DateFormat.yMMMd(l10n.localeName).add_Hm();
+    final chronological = [...entries]
+      ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
+
+    final imageCache = <String, pw.MemoryImage>{};
+    for (final att in attachments) {
+      if (att.isImage) {
+        final bytes = await loadBytes(att.shortId);
+        if (bytes != null) {
+          try {
+            imageCache[att.shortId] = pw.MemoryImage(bytes);
+          } catch (_) {}
+        }
+      }
+    }
+
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(36),
+        footer: (context) => pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              l10n.caseLogPdfGenerated(dtFmt.format(DateTime.now())),
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+            ),
+            pw.Text(
+              '${context.pageNumber} / ${context.pagesCount}',
+              style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
+            ),
+          ],
+        ),
+        build: (context) => [
+          pw.Text(
+            record.title,
+            style: const pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Container(
+            padding: const pw.EdgeInsets.all(10),
+            decoration: const pw.BoxDecoration(
+              color: PdfColors.grey100,
+              borderRadius: pw.BorderRadius.all(pw.Radius.circular(6)),
+            ),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                _metaLine(
+                  l10n.caseLogFieldStatus,
+                  statusLabel(record.status, l10n),
+                ),
+                if (record.counterparty.isNotEmpty)
+                  _metaLine(l10n.caseLogFieldCounterparty, record.counterparty),
+                if (record.reference.isNotEmpty)
+                  _metaLine(l10n.caseLogFieldReference, record.reference),
+                if (record.deadline != null)
+                  _metaLine(
+                    l10n.caseLogFieldDeadline,
+                    dateFmt.format(record.deadline!),
+                  ),
+              ],
+            ),
+          ),
+          if (record.summary.isNotEmpty) ...[
+            pw.SizedBox(height: 14),
+            pw.Text(
+              l10n.caseLogFieldSummary,
+              style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(record.summary, style: const pw.TextStyle(fontSize: 10)),
+          ],
+          if (record.nextStep.isNotEmpty) ...[
+            pw.SizedBox(height: 10),
+            pw.Text(
+              l10n.caseLogFieldNextStep,
+              style: const pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 4),
+            pw.Text(record.nextStep, style: const pw.TextStyle(fontSize: 10)),
+          ],
+          pw.SizedBox(height: 16),
+          pw.Divider(color: PdfColors.grey400),
+          pw.SizedBox(height: 8),
+          pw.Text(
+            l10n.caseLogTimelineTitle,
+            style: const pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
+          ),
+          pw.SizedBox(height: 8),
+          if (chronological.isEmpty)
+            pw.Text(
+              l10n.caseLogTimelineEmpty,
+              style: const pw.TextStyle(
+                fontSize: 10,
+                fontStyle: pw.FontStyle.italic,
+                color: PdfColors.grey700,
+              ),
+            )
+          else
+            for (final entry in chronological) ...[
+              pw.Container(
+                margin: const pw.EdgeInsets.only(bottom: 10),
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.grey300),
+                  borderRadius: const pw.BorderRadius.all(
+                    pw.Radius.circular(4),
+                  ),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Text(
+                          '${directionLabel(entry.direction, l10n)} · ${channelLabel(entry.channel, l10n)}',
+                          style: const pw.TextStyle(
+                            fontSize: 9,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.blueGrey800,
+                          ),
+                        ),
+                        pw.Text(
+                          dtFmt.format(entry.occurred),
+                          style: const pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColors.grey700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      entry.title,
+                      style: const pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    if (entry.body.isNotEmpty) ...[
+                      pw.SizedBox(height: 4),
+                      pw.Text(
+                        entry.body,
+                        style: const pw.TextStyle(fontSize: 10),
+                      ),
+                    ],
+                    ..._attachmentWidgets(
+                      attachments
+                          .where((a) => a.entryId == entry.shortId)
+                          .toList(),
+                      imageCache,
+                      l10n,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          if (attachments.any((a) => a.entryId == null)) ...[
+            pw.SizedBox(height: 12),
+            pw.Text(
+              l10n.caseLogAttachments,
+              style: const pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.SizedBox(height: 4),
+            ..._attachmentWidgets(
+              attachments.where((a) => a.entryId == null).toList(),
+              imageCache,
+              l10n,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return doc.save();
+  }
+
+  static pw.Widget _metaLine(String label, String value) => pw.Padding(
+    padding: const pw.EdgeInsets.only(bottom: 2),
+    child: pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.SizedBox(
+          width: 130,
+          child: pw.Text(
+            '$label:',
+            style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          ),
+        ),
+        pw.Expanded(
+          child: pw.Text(value, style: const pw.TextStyle(fontSize: 9)),
+        ),
+      ],
+    ),
+  );
+
+  static List<pw.Widget> _attachmentWidgets(
+    List<CaseAttachment> atts,
+    Map<String, pw.MemoryImage> imageCache,
+    AppLocalizations l10n,
+  ) {
+    if (atts.isEmpty) return const [];
+    return [
+      pw.SizedBox(height: 6),
+      pw.Text(
+        '${l10n.caseLogAttachments}: ${atts.map((a) => a.name).join(', ')}',
+        style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+      ),
+      for (final att in atts)
+        if (imageCache[att.shortId] case final img?)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 6),
+            child: pw.ConstrainedBox(
+              constraints: const pw.BoxConstraints(
+                maxHeight: 220,
+                maxWidth: 420,
+              ),
+              child: pw.Image(img, fit: pw.BoxFit.contain),
+            ),
+          ),
+    ];
+  }
+}

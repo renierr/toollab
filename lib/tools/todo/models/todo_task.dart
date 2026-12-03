@@ -62,6 +62,7 @@ class TodoTask {
   /// Local midnight of the day the task shows up again; hidden until then.
   final int? startAt;
   final int? completedAt;
+  final String? caseId;
   final double sortOrder;
   final List<TodoStep> steps;
   final List<TodoReminder> reminders;
@@ -82,6 +83,7 @@ class TodoTask {
     this.recurrence,
     this.startAt,
     this.completedAt,
+    this.caseId,
     required this.sortOrder,
     this.steps = const [],
     this.reminders = const [],
@@ -126,6 +128,7 @@ class TodoTask {
     recurrence: TodoRecurrence.tryParse(map['recurrence'] as String?),
     startAt: map['start_at'] as int?,
     completedAt: map['completed_at'] as int?,
+    caseId: map['case_id'] as String?,
     sortOrder: (map['sort_order'] as num?)?.toDouble() ?? 0,
     steps: _decodeList(
       map['steps'] as String?,
@@ -158,6 +161,7 @@ class TodoTask {
     recurrence: TodoRecurrence.tryParse(json['recurrence'] as String?),
     startAt: json['startAt'] as int?,
     completedAt: json['completedAt'] as int?,
+    caseId: json['caseId'] as String?,
     sortOrder: (json['sortOrder'] as num?)?.toDouble() ?? 0,
     steps: [
       for (final s in json['steps'] as List? ?? const [])
@@ -205,6 +209,7 @@ class TodoTask {
     'recurrence': recurrence?.encode(),
     'start_at': startAt,
     'completed_at': completedAt,
+    'case_id': caseId,
     'sort_order': sortOrder,
     'steps': jsonEncode([for (final s in steps) s.toJson()]),
     'reminders': jsonEncode([for (final r in reminders) r.toJson()]),
@@ -225,6 +230,7 @@ class TodoTask {
     'recurrence': recurrence?.encode(),
     'startAt': startAt,
     'completedAt': completedAt,
+    if (caseId != null) 'caseId': caseId,
     'sortOrder': sortOrder,
     'steps': [for (final s in steps) s.toJson()],
     'reminders': [for (final r in reminders) r.toJson()],
@@ -244,6 +250,7 @@ class TodoTask {
     TodoRecurrence? Function()? recurrence,
     int? Function()? startAt,
     int? Function()? completedAt,
+    String? Function()? caseId,
     double? sortOrder,
     List<TodoStep>? steps,
     List<TodoReminder>? reminders,
@@ -263,6 +270,7 @@ class TodoTask {
     recurrence: recurrence != null ? recurrence() : this.recurrence,
     startAt: startAt != null ? startAt() : this.startAt,
     completedAt: completedAt != null ? completedAt() : this.completedAt,
+    caseId: caseId != null ? caseId() : this.caseId,
     sortOrder: sortOrder ?? this.sortOrder,
     steps: steps ?? this.steps,
     reminders: reminders ?? this.reminders,

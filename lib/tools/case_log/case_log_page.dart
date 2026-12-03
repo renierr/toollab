@@ -1,0 +1,208 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:tool_lab/core/tool_page_state.dart';
+import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/providers/app_state.dart';
+import 'package:tool_lab/tools/case_log/case_log_state.dart';
+import 'package:tool_lab/tools/case_log/config.dart';
+import 'package:tool_lab/tools/case_log/models/case_record.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_detail_pane.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_detail_page.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_edit_dialog.dart';
+import 'package:tool_lab/tools/case_log/widgets/case_list_pane.dart';
+import 'package:tool_lab/widgets/responsive_layout.dart';
+import 'package:tool_lab/widgets/tool_layout.dart';
+
+class CaseLogPage extends StatefulWidget {
+  const CaseLogPage({super.key});
+
+  @override
+  State<CaseLogPage> createState() => _CaseLogPageState();
+}
+
+class _CaseLogPageState extends State<CaseLogPage> with DisposeCleanup {
+  bool _openedInitialNarrow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final appState = context.read<AppState>();
+      final state = context.read<CaseLogState>();
+      state.attachSyncHost(appState);
+      unawaited(state.load().then((_) {
+        if (!mounted) return;
+        if (appState.syncServerUrl.isNotEmpty &&
+            appState.isToolSyncEnabled(CaseLogTool.config.id)) {
+          unawaited(state.syncNow(appState, quiet: true));
+        }
+      }));
+    });
+  }
+
+  Future<void> _createCase(bool splitMode) async {
+    final result = await CaseEditDialog.show(context);
+    if (result == null || !mounted) return;
+    final state = context.read<CaseLogState>();
+    final created = await state.createCase(
+      title: result.title,
+      counterparty: result.counterparty,
+      reference: result.reference,
+      status: result.status,
+      summary: result.summary,
+      nextStep: result.nextStep,
+      deadlineAt: result.deadlineAt,
+    );
+    if (!mounted || splitMode) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CaseDetailPage(caseId: created.shortId),
+      ),
+    );
+  }
+
+  Future<void> _selectCase(CaseRecord record, bool splitMode) async {
+    context.read<CaseLogState>().selectCase(record.shortId);
+    if (splitMode) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CaseDetailPage(caseId: record.shortId),
+      ),
+    );
+  }
+
+  Future<void> _syncNow() async {
+    final l10n = AppLocalizations.of(context);
+    final appState = context.read<AppState>();
+    final state = context.read<CaseLogState>();
+    final messenger = ScaffoldMessenger.of(context);
+    if (!appState.isToolSyncEnabled(CaseLogTool.config.id)) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.coreSyncToolDisabled)),
+      );
+      return;
+    }
+    final ok = await state.syncNow(appState);
+    if (!mounted) return;
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.coreSyncFailedNoUrl)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = context.watch<CaseLogState>();
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final split = constraints.canSplit;
+
+        // When navigated here from Todo with a pre-selected case on narrow
+        // screens, push the detail page once automatically.
+        if (!split &&
+            !_openedInitialNarrow &&
+            state.loaded &&
+            state.selectedCaseId != null) {
+          final id = state.selectedCaseId!;
+          _openedInitialNarrow = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CaseDetailPage(caseId: id),
+              ),
+            );
+          });
+        }
+
+        return ToolLayout(
+          title: CaseLogTool.config.localizedName(l10n),
+          actions: [
+            IconButton(
+              icon: state.syncing
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.sync),
+              tooltip: l10n.coreSyncNow,
+              onPressed: state.syncing ? null : _syncNow,
+            ),
+          ],
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => _createCase(split),
+            icon: const Icon(Icons.add),
+            label: Text(l10n.caseLogNewCase),
+          ),
+          child: split
+              ? Row(
+                  children: [
+                    SizedBox(
+                      width: 360,
+                      child: CaseListPane(
+                        splitMode: true,
+                        onSelect: (r) => _selectCase(r, true),
+                        onCreate: () => _createCase(true),
+                      ),
+                    ),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: state.selectedCaseId != null
+                          ? CaseDetailPane(caseId: state.selectedCaseId!)
+                          : _EmptyDetailPlaceholder(
+                              hint: l10n.caseLogSelectHint,
+                            ),
+                    ),
+                  ],
+                )
+              : CaseListPane(
+                  splitMode: false,
+                  onSelect: (r) => _selectCase(r, false),
+                  onCreate: () => _createCase(false),
+                ),
+        );
+      },
+    );
+  }
+}
+
+class _EmptyDetailPlaceholder extends StatelessWidget {
+  final String hint;
+
+  const _EmptyDetailPlaceholder({required this.hint});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.topic_outlined,
+              size: 48,
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              hint,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

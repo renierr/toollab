@@ -18474,4 +18474,290 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get trimzAbout =>
       'Die Serien stammen von trimz.tv, wo Nutzer sie mit KI erstellen.';
+
+  @override
+  String get toolNameCaseLog => 'Vorgänge';
+
+  @override
+  String get toolDescCaseLog =>
+      'Längere Kommunikationen, Fristen und Nachweise chronologisch protokollieren';
+
+  @override
+  String get caseLogSearchHint => 'Vorgänge, Kontakte, Notizen suchen...';
+
+  @override
+  String get caseLogFilterAll => 'Alle';
+
+  @override
+  String get caseLogFilterActive => 'Aktiv';
+
+  @override
+  String get caseLogStatusActionNeeded => 'Ich bin dran';
+
+  @override
+  String get caseLogStatusWaiting => 'Warte';
+
+  @override
+  String get caseLogStatusDeadline => 'Frist läuft';
+
+  @override
+  String get caseLogStatusClosed => 'Abgeschlossen';
+
+  @override
+  String get caseLogDirOutgoing => 'Gesendet';
+
+  @override
+  String get caseLogDirIncoming => 'Empfangen';
+
+  @override
+  String get caseLogDirCall => 'Telefonat / Termin';
+
+  @override
+  String get caseLogDirNote => 'Notiz';
+
+  @override
+  String get caseLogChannelEmail => 'E-Mail';
+
+  @override
+  String get caseLogChannelLetter => 'Brief';
+
+  @override
+  String get caseLogChannelPhone => 'Telefon';
+
+  @override
+  String get caseLogChannelChat => 'Chat';
+
+  @override
+  String get caseLogChannelInPerson => 'Persönlich';
+
+  @override
+  String get caseLogChannelOther => 'Sonstiges';
+
+  @override
+  String get caseLogNewCase => 'Neuer Vorgang';
+
+  @override
+  String get caseLogEditCase => 'Vorgang bearbeiten';
+
+  @override
+  String get caseLogDeleteCase => 'Vorgang löschen';
+
+  @override
+  String caseLogDeleteCaseConfirm(String title) {
+    return '„$title“ inkl. aller Einträge und Anhänge löschen?';
+  }
+
+  @override
+  String get caseLogEmptyTitle => 'Noch keine Vorgänge';
+
+  @override
+  String get caseLogEmptySubtitle =>
+      'Protokolliere längere Themen wie Vermieter-Mängel, Garantie oder Behörden chronologisch inkl. Nachweis-Export.';
+
+  @override
+  String get caseLogSelectHint =>
+      'Vorgang auswählen, um Stand und Verlauf zu sehen';
+
+  @override
+  String get caseLogFieldTitle => 'Titel';
+
+  @override
+  String get caseLogFieldTitleHint => 'z.B. Heizung Schlafzimmer defekt';
+
+  @override
+  String get caseLogFieldCounterparty => 'Gegenpartei / Kontakt';
+
+  @override
+  String get caseLogFieldCounterpartyHint => 'z.B. Hausverwaltung Müller';
+
+  @override
+  String get caseLogFieldReference => 'Aktenzeichen / Ticket-Nr.';
+
+  @override
+  String get caseLogFieldReferenceHint => 'z.B. Az. 2026-441';
+
+  @override
+  String get caseLogFieldStatus => 'Status';
+
+  @override
+  String get caseLogFieldSummary => 'Aktueller Stand / Zusammenfassung';
+
+  @override
+  String get caseLogFieldSummaryHint => 'Wo wir gerade stehen...';
+
+  @override
+  String get caseLogFieldNextStep => 'Nächster Schritt';
+
+  @override
+  String get caseLogFieldNextStepHint =>
+      'Was als Nächstes ansteht oder nach Fristablauf passiert...';
+
+  @override
+  String get caseLogFieldDeadline => 'Frist';
+
+  @override
+  String get caseLogNoDeadline => 'Keine Frist';
+
+  @override
+  String caseLogDeadlineOverdue(String date) {
+    return 'Überfällig: $date';
+  }
+
+  @override
+  String caseLogDeadlineDue(String date) {
+    return 'Frist: $date';
+  }
+
+  @override
+  String get caseLogTimelineTitle => 'Chronologisches Protokoll';
+
+  @override
+  String get caseLogTimelineEmpty =>
+      'Noch keine Einträge. Füge die erste Mail, ein Telefonat oder eine Notiz hinzu.';
+
+  @override
+  String get caseLogAddEntry => 'Eintrag hinzufügen';
+
+  @override
+  String get caseLogEditEntry => 'Eintrag bearbeiten';
+
+  @override
+  String get caseLogDeleteEntry => 'Eintrag löschen';
+
+  @override
+  String get caseLogDeleteEntryConfirm =>
+      'Diesen Protokolleintrag inkl. Anhängen löschen?';
+
+  @override
+  String get caseLogEntryDirection => 'Art';
+
+  @override
+  String get caseLogEntryChannel => 'Kanal';
+
+  @override
+  String get caseLogEntryDate => 'Datum & Uhrzeit';
+
+  @override
+  String get caseLogEntrySubject => 'Kurzfassung / Betreff';
+
+  @override
+  String get caseLogEntrySubjectHint =>
+      'z.B. Mangelanzeige mit 14-Tage-Frist gesendet';
+
+  @override
+  String get caseLogEntryBody => 'Details / Zitat';
+
+  @override
+  String get caseLogEntryBodyHint =>
+      'Kernaussagen, eingefügter Mailtext oder Gesprächsnotiz...';
+
+  @override
+  String get caseLogAttachments => 'Belege / Anhänge';
+
+  @override
+  String get caseLogAddFile => 'Datei hinzufügen';
+
+  @override
+  String get caseLogTakePhoto => 'Foto aufnehmen';
+
+  @override
+  String caseLogAttachmentTooLarge(String limit) {
+    return 'Datei überschreitet das Limit von $limit';
+  }
+
+  @override
+  String get caseLogSortNewest => 'Neueste zuerst';
+
+  @override
+  String get caseLogSortOldest => 'Älteste zuerst';
+
+  @override
+  String caseLogEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge',
+      one: '1 Eintrag',
+      zero: 'Keine Einträge',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caseLogExportPdf => 'PDF-Nachweis exportieren';
+
+  @override
+  String get caseLogExportMarkdown => 'Markdown exportieren';
+
+  @override
+  String caseLogExportFailed(String error) {
+    return 'Export fehlgeschlagen: $error';
+  }
+
+  @override
+  String get caseLogTodoSection => 'Todo-Nachfassen';
+
+  @override
+  String get caseLogTodoCreate => 'Nachfass-Todo anlegen';
+
+  @override
+  String get caseLogTodoOpen => 'Im Todo öffnen';
+
+  @override
+  String get caseLogTodoSyncDeadline => 'Frist ins Todo übernehmen';
+
+  @override
+  String get caseLogTodoLinkedDone => 'Nachfass-Todo erledigt';
+
+  @override
+  String caseLogTodoLinkedDue(String date) {
+    return 'Nachfassen fällig am $date';
+  }
+
+  @override
+  String get caseLogTodoLinkedOpen => 'Nachfass-Todo offen';
+
+  @override
+  String get caseLogTodoCreatedSnack => 'Nachfass-Todo angelegt';
+
+  @override
+  String get caseLogTodoSyncedSnack => 'Frist im Todo aktualisiert';
+
+  @override
+  String caseLogTodoPrefix(String title) {
+    return 'Nachfassen: $title';
+  }
+
+  @override
+  String caseLogPdfGenerated(String date) {
+    return 'Erstellt am $date';
+  }
+
+  @override
+  String get caseLogTitleRequired => 'Bitte einen Titel eingeben';
+
+  @override
+  String get caseLogMissing => 'Vorgang nicht gefunden';
+
+  @override
+  String get todoCaseSectionTitle => 'Vorgang';
+
+  @override
+  String get todoCaseConvert => 'In Vorgang umwandeln';
+
+  @override
+  String get todoCaseConvertSubtitle =>
+      'Kommunikation, Stand und Nachweise chronologisch protokollieren';
+
+  @override
+  String get todoCaseOpen => 'Vorgang öffnen';
+
+  @override
+  String get todoCaseUnlink => 'Verknüpfung lösen';
+
+  @override
+  String get todoCaseConvertedSnack => 'Vorgang angelegt und verknüpft';
+
+  @override
+  String get todoCaseBadge => 'Vorgang';
 }

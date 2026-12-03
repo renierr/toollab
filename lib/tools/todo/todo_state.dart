@@ -569,6 +569,8 @@ class TodoState extends ChangeNotifier {
     String? listId,
     bool addToMyDay = false,
     List<TodoReminder> reminders = const [],
+    String? caseId,
+    String note = '',
   }) async {
     final v = view ?? _view;
     final now = DateTime.now();
@@ -599,6 +601,7 @@ class TodoState extends ChangeNotifier {
       shortId: _db.generateShortId(),
       listId: listId ?? targetListFor(v),
       title: draft.title,
+      note: note,
       important:
           draft.important ||
           v.smart == TodoSmartList.important ||
@@ -609,6 +612,7 @@ class TodoState extends ChangeNotifier {
       dueAt: due?.millisecondsSinceEpoch,
       dueHasTime: hasTime,
       recurrence: draft.recurrence,
+      caseId: caseId,
       sortOrder: _nextSortOrder(top: true),
       reminders: autoReminders,
       tags: tags,
@@ -638,6 +642,34 @@ class TodoState extends ChangeNotifier {
 
   Future<void> updateTask(TodoTask task) =>
       _saveTasks([task.copyWith(updatedAt: _now)]);
+
+  Future<void> setCaseId(TodoTask task, String? caseId) =>
+      updateTask(task.copyWith(caseId: () => caseId));
+
+  Future<TodoTask> createFollowUpForCase({
+    required String caseId,
+    required String title,
+    int? dueAt,
+    String note = '',
+  }) async {
+    if (!_loaded) await load();
+    final due = dueAt == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(dueAt);
+    return addTask(
+      TodoQuickDraft(title: title, due: due),
+      listId: defaultListId,
+      caseId: caseId,
+      note: note,
+    );
+  }
+
+  Future<void> syncFollowUpDeadline(String taskId, int? dueAt) async {
+    if (!_loaded) await load();
+    final task = taskById(taskId);
+    if (task == null) return;
+    await updateTask(task.copyWith(dueAt: () => dueAt, dueHasTime: false));
+  }
 
   Future<TodoUndo> toggleCompleted(TodoTask task) async {
     if (task.completed) {

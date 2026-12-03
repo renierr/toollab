@@ -609,6 +609,19 @@
         </activity-alias>
 
         <activity-alias
+            android:name="de.renier.tool_lab.CaseLogAlias"
+            android:targetActivity="de.renier.tool_lab.MainActivity"
+            android:label="Case Log"
+            android:icon="@mipmap/ic_launcher_case_log"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
             android:name="de.renier.tool_lab.GroceryListAlias"
             android:targetActivity="de.renier.tool_lab.MainActivity"
             android:label="Grocery List"

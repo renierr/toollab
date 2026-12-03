@@ -47,13 +47,15 @@ class TodoDbHelper {
 
   ToolDatabase? _cachedDb;
 
+  void resetCache() => _cachedDb = null;
+
   Future<ToolDatabase> _getDb() async {
     if (_cachedDb != null) return _cachedDb!;
     final db = await DatabaseService.instance.getToolDatabase(
       TodoTool.config.id,
     );
     await db.migrate(
-      currentVersion: 2,
+      currentVersion: 3,
       onMigrate: (txn, oldVersion, newVersion) async {
         if (oldVersion < 1) {
           const sync = '''
@@ -126,6 +128,11 @@ class TodoDbHelper {
               deleted_at INTEGER NOT NULL,
               data TEXT NOT NULL
             )''');
+        }
+        if (oldVersion < 3) {
+          await txn.execute(
+            'ALTER TABLE ${txn.nameTable(tasksTable)} ADD COLUMN case_id TEXT',
+          );
         }
       },
     );

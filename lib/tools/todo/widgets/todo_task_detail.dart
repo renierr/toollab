@@ -6,6 +6,7 @@ import 'package:tool_lab/tools/todo/models/todo_task.dart';
 import 'package:tool_lab/tools/todo/todo_colors.dart';
 import 'package:tool_lab/tools/todo/todo_state.dart';
 import 'package:tool_lab/tools/todo/widgets/todo_attachments_section.dart';
+import 'package:tool_lab/tools/todo/widgets/todo_case_section.dart';
 import 'package:tool_lab/tools/todo/widgets/todo_check_circle.dart';
 import 'package:tool_lab/tools/todo/widgets/todo_edit_field.dart';
 import 'package:tool_lab/tools/todo/widgets/todo_meta_section.dart';
@@ -92,6 +93,7 @@ class TodoTaskDetail extends StatelessWidget {
               ),
               _Card(child: TodoScheduleSection(task: task)),
               _Card(child: TodoMetaSection(task: task)),
+              _Card(child: TodoCaseSection(task: task)),
               _Card(child: TodoAttachmentsSection(task: task)),
               _Card(
                 child: Padding(

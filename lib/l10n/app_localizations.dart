@@ -32175,6 +32175,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The series come from trimz.tv, where its users make them with AI.'**
   String get trimzAbout;
+
+  /// No description provided for @toolNameCaseLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Case Log'**
+  String get toolNameCaseLog;
+
+  /// No description provided for @toolDescCaseLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Track ongoing correspondence, deadlines and evidence chronologically'**
+  String get toolDescCaseLog;
+
+  /// No description provided for @caseLogSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search cases, contacts, notes...'**
+  String get caseLogSearchHint;
+
+  /// No description provided for @caseLogFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get caseLogFilterAll;
+
+  /// No description provided for @caseLogFilterActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get caseLogFilterActive;
+
+  /// No description provided for @caseLogStatusActionNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'My turn'**
+  String get caseLogStatusActionNeeded;
+
+  /// No description provided for @caseLogStatusWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get caseLogStatusWaiting;
+
+  /// No description provided for @caseLogStatusDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline'**
+  String get caseLogStatusDeadline;
+
+  /// No description provided for @caseLogStatusClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get caseLogStatusClosed;
+
+  /// No description provided for @caseLogDirOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get caseLogDirOutgoing;
+
+  /// No description provided for @caseLogDirIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get caseLogDirIncoming;
+
+  /// No description provided for @caseLogDirCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call / Meeting'**
+  String get caseLogDirCall;
+
+  /// No description provided for @caseLogDirNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get caseLogDirNote;
+
+  /// No description provided for @caseLogChannelEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get caseLogChannelEmail;
+
+  /// No description provided for @caseLogChannelLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get caseLogChannelLetter;
+
+  /// No description provided for @caseLogChannelPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get caseLogChannelPhone;
+
+  /// No description provided for @caseLogChannelChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get caseLogChannelChat;
+
+  /// No description provided for @caseLogChannelInPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'In person'**
+  String get caseLogChannelInPerson;
+
+  /// No description provided for @caseLogChannelOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get caseLogChannelOther;
+
+  /// No description provided for @caseLogNewCase.
+  ///
+  /// In en, this message translates to:
+  /// **'New case'**
+  String get caseLogNewCase;
+
+  /// No description provided for @caseLogEditCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit case'**
+  String get caseLogEditCase;
+
+  /// No description provided for @caseLogDeleteCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete case'**
+  String get caseLogDeleteCase;
+
+  /// No description provided for @caseLogDeleteCaseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{title}\" and all its log entries and attachments?'**
+  String caseLogDeleteCaseConfirm(String title);
+
+  /// No description provided for @caseLogEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No cases yet'**
+  String get caseLogEmptyTitle;
+
+  /// No description provided for @caseLogEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log long-running issues like landlord defects, warranties or claims with a clear timeline and proof export.'**
+  String get caseLogEmptySubtitle;
+
+  /// No description provided for @caseLogSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a case to view its status and timeline'**
+  String get caseLogSelectHint;
+
+  /// No description provided for @caseLogFieldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get caseLogFieldTitle;
+
+  /// No description provided for @caseLogFieldTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Heating defect in bedroom'**
+  String get caseLogFieldTitleHint;
+
+  /// No description provided for @caseLogFieldCounterparty.
+  ///
+  /// In en, this message translates to:
+  /// **'Counterparty / Contact'**
+  String get caseLogFieldCounterparty;
+
+  /// No description provided for @caseLogFieldCounterpartyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Property management'**
+  String get caseLogFieldCounterpartyHint;
+
+  /// No description provided for @caseLogFieldReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference / Ticket ID'**
+  String get caseLogFieldReference;
+
+  /// No description provided for @caseLogFieldReferenceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Ref. 2026-441'**
+  String get caseLogFieldReferenceHint;
+
+  /// No description provided for @caseLogFieldStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get caseLogFieldStatus;
+
+  /// No description provided for @caseLogFieldSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Current status / Summary'**
+  String get caseLogFieldSummary;
+
+  /// No description provided for @caseLogFieldSummaryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where things stand right now...'**
+  String get caseLogFieldSummaryHint;
+
+  /// No description provided for @caseLogFieldNextStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Next step'**
+  String get caseLogFieldNextStep;
+
+  /// No description provided for @caseLogFieldNextStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens next or if deadline expires...'**
+  String get caseLogFieldNextStepHint;
+
+  /// No description provided for @caseLogFieldDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline'**
+  String get caseLogFieldDeadline;
+
+  /// No description provided for @caseLogNoDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'No deadline'**
+  String get caseLogNoDeadline;
+
+  /// No description provided for @caseLogDeadlineOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue: {date}'**
+  String caseLogDeadlineOverdue(String date);
+
+  /// No description provided for @caseLogDeadlineDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline: {date}'**
+  String caseLogDeadlineDue(String date);
+
+  /// No description provided for @caseLogTimelineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chronological Log'**
+  String get caseLogTimelineTitle;
+
+  /// No description provided for @caseLogTimelineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries yet. Add the first email, call or note.'**
+  String get caseLogTimelineEmpty;
+
+  /// No description provided for @caseLogAddEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Add entry'**
+  String get caseLogAddEntry;
+
+  /// No description provided for @caseLogEditEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit entry'**
+  String get caseLogEditEntry;
+
+  /// No description provided for @caseLogDeleteEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete entry'**
+  String get caseLogDeleteEntry;
+
+  /// No description provided for @caseLogDeleteEntryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this log entry and its attachments?'**
+  String get caseLogDeleteEntryConfirm;
+
+  /// No description provided for @caseLogEntryDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get caseLogEntryDirection;
+
+  /// No description provided for @caseLogEntryChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get caseLogEntryChannel;
+
+  /// No description provided for @caseLogEntryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & time'**
+  String get caseLogEntryDate;
+
+  /// No description provided for @caseLogEntrySubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary / Subject'**
+  String get caseLogEntrySubject;
+
+  /// No description provided for @caseLogEntrySubjectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Sent defect notice with 14-day deadline'**
+  String get caseLogEntrySubjectHint;
+
+  /// No description provided for @caseLogEntryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Details / Quote'**
+  String get caseLogEntryBody;
+
+  /// No description provided for @caseLogEntryBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Key points, pasted email text or call notes...'**
+  String get caseLogEntryBodyHint;
+
+  /// No description provided for @caseLogAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Evidence / Attachments'**
+  String get caseLogAttachments;
+
+  /// No description provided for @caseLogAddFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add file'**
+  String get caseLogAddFile;
+
+  /// No description provided for @caseLogTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get caseLogTakePhoto;
+
+  /// No description provided for @caseLogAttachmentTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'File exceeds {limit} limit'**
+  String caseLogAttachmentTooLarge(String limit);
+
+  /// No description provided for @caseLogSortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get caseLogSortNewest;
+
+  /// No description provided for @caseLogSortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get caseLogSortOldest;
+
+  /// No description provided for @caseLogEntryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}'**
+  String caseLogEntryCount(int count);
+
+  /// No description provided for @caseLogExportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF protocol'**
+  String get caseLogExportPdf;
+
+  /// No description provided for @caseLogExportMarkdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Markdown'**
+  String get caseLogExportMarkdown;
+
+  /// No description provided for @caseLogExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {error}'**
+  String caseLogExportFailed(String error);
+
+  /// No description provided for @caseLogTodoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Todo follow-up'**
+  String get caseLogTodoSection;
+
+  /// No description provided for @caseLogTodoCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create follow-up in Todo'**
+  String get caseLogTodoCreate;
+
+  /// No description provided for @caseLogTodoOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Todo'**
+  String get caseLogTodoOpen;
+
+  /// No description provided for @caseLogTodoSyncDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync deadline to Todo'**
+  String get caseLogTodoSyncDeadline;
+
+  /// No description provided for @caseLogTodoLinkedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up completed'**
+  String get caseLogTodoLinkedDone;
+
+  /// No description provided for @caseLogTodoLinkedDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up due {date}'**
+  String caseLogTodoLinkedDue(String date);
+
+  /// No description provided for @caseLogTodoLinkedOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked follow-up open'**
+  String get caseLogTodoLinkedOpen;
+
+  /// No description provided for @caseLogTodoCreatedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up added to Todo'**
+  String get caseLogTodoCreatedSnack;
+
+  /// No description provided for @caseLogTodoSyncedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline synced to Todo'**
+  String get caseLogTodoSyncedSnack;
+
+  /// No description provided for @caseLogTodoPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up: {title}'**
+  String caseLogTodoPrefix(String title);
+
+  /// No description provided for @caseLogPdfGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated on {date}'**
+  String caseLogPdfGenerated(String date);
+
+  /// No description provided for @caseLogTitleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a title'**
+  String get caseLogTitleRequired;
+
+  /// No description provided for @caseLogMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Case not found'**
+  String get caseLogMissing;
+
+  /// No description provided for @todoCaseSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Case Log'**
+  String get todoCaseSectionTitle;
+
+  /// No description provided for @todoCaseConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert to Case Log'**
+  String get todoCaseConvert;
+
+  /// No description provided for @todoCaseConvertSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track correspondence, status and evidence chronologically'**
+  String get todoCaseConvertSubtitle;
+
+  /// No description provided for @todoCaseOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open case'**
+  String get todoCaseOpen;
+
+  /// No description provided for @todoCaseUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get todoCaseUnlink;
+
+  /// No description provided for @todoCaseConvertedSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Case created and linked'**
+  String get todoCaseConvertedSnack;
+
+  /// No description provided for @todoCaseBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Case'**
+  String get todoCaseBadge;
 }
 
 class _AppLocalizationsDelegate

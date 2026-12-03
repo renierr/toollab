@@ -8545,5 +8545,152 @@
   "trimzClearList": "Clear my list",
   "trimzClearListBody": "Removes every series from your list.",
   "trimzCleared": "Cleared",
-  "trimzAbout": "The series come from trimz.tv, where its users make them with AI."
+  "trimzAbout": "The series come from trimz.tv, where its users make them with AI.",
+  "toolNameCaseLog": "Case Log",
+  "toolDescCaseLog": "Track ongoing correspondence, deadlines and evidence chronologically",
+  "caseLogSearchHint": "Search cases, contacts, notes...",
+  "caseLogFilterAll": "All",
+  "caseLogFilterActive": "Active",
+  "caseLogStatusActionNeeded": "My turn",
+  "caseLogStatusWaiting": "Waiting",
+  "caseLogStatusDeadline": "Deadline",
+  "caseLogStatusClosed": "Closed",
+  "caseLogDirOutgoing": "Sent",
+  "caseLogDirIncoming": "Received",
+  "caseLogDirCall": "Call / Meeting",
+  "caseLogDirNote": "Note",
+  "caseLogChannelEmail": "Email",
+  "caseLogChannelLetter": "Letter",
+  "caseLogChannelPhone": "Phone",
+  "caseLogChannelChat": "Chat",
+  "caseLogChannelInPerson": "In person",
+  "caseLogChannelOther": "Other",
+  "caseLogNewCase": "New case",
+  "caseLogEditCase": "Edit case",
+  "caseLogDeleteCase": "Delete case",
+  "caseLogDeleteCaseConfirm": "Delete \"{title}\" and all its log entries and attachments?",
+  "@caseLogDeleteCaseConfirm": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogEmptyTitle": "No cases yet",
+  "caseLogEmptySubtitle": "Log long-running issues like landlord defects, warranties or claims with a clear timeline and proof export.",
+  "caseLogSelectHint": "Select a case to view its status and timeline",
+  "caseLogFieldTitle": "Title",
+  "caseLogFieldTitleHint": "e.g. Heating defect in bedroom",
+  "caseLogFieldCounterparty": "Counterparty / Contact",
+  "caseLogFieldCounterpartyHint": "e.g. Property management",
+  "caseLogFieldReference": "Reference / Ticket ID",
+  "caseLogFieldReferenceHint": "e.g. Ref. 2026-441",
+  "caseLogFieldStatus": "Status",
+  "caseLogFieldSummary": "Current status / Summary",
+  "caseLogFieldSummaryHint": "Where things stand right now...",
+  "caseLogFieldNextStep": "Next step",
+  "caseLogFieldNextStepHint": "What happens next or if deadline expires...",
+  "caseLogFieldDeadline": "Deadline",
+  "caseLogNoDeadline": "No deadline",
+  "caseLogDeadlineOverdue": "Overdue: {date}",
+  "@caseLogDeadlineOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogDeadlineDue": "Deadline: {date}",
+  "@caseLogDeadlineDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogTimelineTitle": "Chronological Log",
+  "caseLogTimelineEmpty": "No entries yet. Add the first email, call or note.",
+  "caseLogAddEntry": "Add entry",
+  "caseLogEditEntry": "Edit entry",
+  "caseLogDeleteEntry": "Delete entry",
+  "caseLogDeleteEntryConfirm": "Delete this log entry and its attachments?",
+  "caseLogEntryDirection": "Type",
+  "caseLogEntryChannel": "Channel",
+  "caseLogEntryDate": "Date & time",
+  "caseLogEntrySubject": "Summary / Subject",
+  "caseLogEntrySubjectHint": "e.g. Sent defect notice with 14-day deadline",
+  "caseLogEntryBody": "Details / Quote",
+  "caseLogEntryBodyHint": "Key points, pasted email text or call notes...",
+  "caseLogAttachments": "Evidence / Attachments",
+  "caseLogAddFile": "Add file",
+  "caseLogTakePhoto": "Take photo",
+  "caseLogAttachmentTooLarge": "File exceeds {limit} limit",
+  "@caseLogAttachmentTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogSortNewest": "Newest first",
+  "caseLogSortOldest": "Oldest first",
+  "caseLogEntryCount": "{count, plural, =0{No entries} =1{1 entry} other{{count} entries}}",
+  "@caseLogEntryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "caseLogExportPdf": "Export PDF protocol",
+  "caseLogExportMarkdown": "Export Markdown",
+  "caseLogExportFailed": "Export failed: {error}",
+  "@caseLogExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogTodoSection": "Todo follow-up",
+  "caseLogTodoCreate": "Create follow-up in Todo",
+  "caseLogTodoOpen": "Open in Todo",
+  "caseLogTodoSyncDeadline": "Sync deadline to Todo",
+  "caseLogTodoLinkedDone": "Follow-up completed",
+  "caseLogTodoLinkedDue": "Follow-up due {date}",
+  "@caseLogTodoLinkedDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogTodoLinkedOpen": "Linked follow-up open",
+  "caseLogTodoCreatedSnack": "Follow-up added to Todo",
+  "caseLogTodoSyncedSnack": "Deadline synced to Todo",
+  "caseLogTodoPrefix": "Follow-up: {title}",
+  "@caseLogTodoPrefix": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogPdfGenerated": "Generated on {date}",
+  "@caseLogPdfGenerated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "caseLogTitleRequired": "Please enter a title",
+  "caseLogMissing": "Case not found",
+  "todoCaseSectionTitle": "Case Log",
+  "todoCaseConvert": "Convert to Case Log",
+  "todoCaseConvertSubtitle": "Track correspondence, status and evidence chronologically",
+  "todoCaseOpen": "Open case",
+  "todoCaseUnlink": "Unlink",
+  "todoCaseConvertedSnack": "Case created and linked",
+  "todoCaseBadge": "Case"
 }

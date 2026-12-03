@@ -18336,4 +18336,290 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get trimzAbout =>
       'The series come from trimz.tv, where its users make them with AI.';
+
+  @override
+  String get toolNameCaseLog => 'Case Log';
+
+  @override
+  String get toolDescCaseLog =>
+      'Track ongoing correspondence, deadlines and evidence chronologically';
+
+  @override
+  String get caseLogSearchHint => 'Search cases, contacts, notes...';
+
+  @override
+  String get caseLogFilterAll => 'All';
+
+  @override
+  String get caseLogFilterActive => 'Active';
+
+  @override
+  String get caseLogStatusActionNeeded => 'My turn';
+
+  @override
+  String get caseLogStatusWaiting => 'Waiting';
+
+  @override
+  String get caseLogStatusDeadline => 'Deadline';
+
+  @override
+  String get caseLogStatusClosed => 'Closed';
+
+  @override
+  String get caseLogDirOutgoing => 'Sent';
+
+  @override
+  String get caseLogDirIncoming => 'Received';
+
+  @override
+  String get caseLogDirCall => 'Call / Meeting';
+
+  @override
+  String get caseLogDirNote => 'Note';
+
+  @override
+  String get caseLogChannelEmail => 'Email';
+
+  @override
+  String get caseLogChannelLetter => 'Letter';
+
+  @override
+  String get caseLogChannelPhone => 'Phone';
+
+  @override
+  String get caseLogChannelChat => 'Chat';
+
+  @override
+  String get caseLogChannelInPerson => 'In person';
+
+  @override
+  String get caseLogChannelOther => 'Other';
+
+  @override
+  String get caseLogNewCase => 'New case';
+
+  @override
+  String get caseLogEditCase => 'Edit case';
+
+  @override
+  String get caseLogDeleteCase => 'Delete case';
+
+  @override
+  String caseLogDeleteCaseConfirm(String title) {
+    return 'Delete \"$title\" and all its log entries and attachments?';
+  }
+
+  @override
+  String get caseLogEmptyTitle => 'No cases yet';
+
+  @override
+  String get caseLogEmptySubtitle =>
+      'Log long-running issues like landlord defects, warranties or claims with a clear timeline and proof export.';
+
+  @override
+  String get caseLogSelectHint =>
+      'Select a case to view its status and timeline';
+
+  @override
+  String get caseLogFieldTitle => 'Title';
+
+  @override
+  String get caseLogFieldTitleHint => 'e.g. Heating defect in bedroom';
+
+  @override
+  String get caseLogFieldCounterparty => 'Counterparty / Contact';
+
+  @override
+  String get caseLogFieldCounterpartyHint => 'e.g. Property management';
+
+  @override
+  String get caseLogFieldReference => 'Reference / Ticket ID';
+
+  @override
+  String get caseLogFieldReferenceHint => 'e.g. Ref. 2026-441';
+
+  @override
+  String get caseLogFieldStatus => 'Status';
+
+  @override
+  String get caseLogFieldSummary => 'Current status / Summary';
+
+  @override
+  String get caseLogFieldSummaryHint => 'Where things stand right now...';
+
+  @override
+  String get caseLogFieldNextStep => 'Next step';
+
+  @override
+  String get caseLogFieldNextStepHint =>
+      'What happens next or if deadline expires...';
+
+  @override
+  String get caseLogFieldDeadline => 'Deadline';
+
+  @override
+  String get caseLogNoDeadline => 'No deadline';
+
+  @override
+  String caseLogDeadlineOverdue(String date) {
+    return 'Overdue: $date';
+  }
+
+  @override
+  String caseLogDeadlineDue(String date) {
+    return 'Deadline: $date';
+  }
+
+  @override
+  String get caseLogTimelineTitle => 'Chronological Log';
+
+  @override
+  String get caseLogTimelineEmpty =>
+      'No entries yet. Add the first email, call or note.';
+
+  @override
+  String get caseLogAddEntry => 'Add entry';
+
+  @override
+  String get caseLogEditEntry => 'Edit entry';
+
+  @override
+  String get caseLogDeleteEntry => 'Delete entry';
+
+  @override
+  String get caseLogDeleteEntryConfirm =>
+      'Delete this log entry and its attachments?';
+
+  @override
+  String get caseLogEntryDirection => 'Type';
+
+  @override
+  String get caseLogEntryChannel => 'Channel';
+
+  @override
+  String get caseLogEntryDate => 'Date & time';
+
+  @override
+  String get caseLogEntrySubject => 'Summary / Subject';
+
+  @override
+  String get caseLogEntrySubjectHint =>
+      'e.g. Sent defect notice with 14-day deadline';
+
+  @override
+  String get caseLogEntryBody => 'Details / Quote';
+
+  @override
+  String get caseLogEntryBodyHint =>
+      'Key points, pasted email text or call notes...';
+
+  @override
+  String get caseLogAttachments => 'Evidence / Attachments';
+
+  @override
+  String get caseLogAddFile => 'Add file';
+
+  @override
+  String get caseLogTakePhoto => 'Take photo';
+
+  @override
+  String caseLogAttachmentTooLarge(String limit) {
+    return 'File exceeds $limit limit';
+  }
+
+  @override
+  String get caseLogSortNewest => 'Newest first';
+
+  @override
+  String get caseLogSortOldest => 'Oldest first';
+
+  @override
+  String caseLogEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+      zero: 'No entries',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caseLogExportPdf => 'Export PDF protocol';
+
+  @override
+  String get caseLogExportMarkdown => 'Export Markdown';
+
+  @override
+  String caseLogExportFailed(String error) {
+    return 'Export failed: $error';
+  }
+
+  @override
+  String get caseLogTodoSection => 'Todo follow-up';
+
+  @override
+  String get caseLogTodoCreate => 'Create follow-up in Todo';
+
+  @override
+  String get caseLogTodoOpen => 'Open in Todo';
+
+  @override
+  String get caseLogTodoSyncDeadline => 'Sync deadline to Todo';
+
+  @override
+  String get caseLogTodoLinkedDone => 'Follow-up completed';
+
+  @override
+  String caseLogTodoLinkedDue(String date) {
+    return 'Follow-up due $date';
+  }
+
+  @override
+  String get caseLogTodoLinkedOpen => 'Linked follow-up open';
+
+  @override
+  String get caseLogTodoCreatedSnack => 'Follow-up added to Todo';
+
+  @override
+  String get caseLogTodoSyncedSnack => 'Deadline synced to Todo';
+
+  @override
+  String caseLogTodoPrefix(String title) {
+    return 'Follow-up: $title';
+  }
+
+  @override
+  String caseLogPdfGenerated(String date) {
+    return 'Generated on $date';
+  }
+
+  @override
+  String get caseLogTitleRequired => 'Please enter a title';
+
+  @override
+  String get caseLogMissing => 'Case not found';
+
+  @override
+  String get todoCaseSectionTitle => 'Case Log';
+
+  @override
+  String get todoCaseConvert => 'Convert to Case Log';
+
+  @override
+  String get todoCaseConvertSubtitle =>
+      'Track correspondence, status and evidence chronologically';
+
+  @override
+  String get todoCaseOpen => 'Open case';
+
+  @override
+  String get todoCaseUnlink => 'Unlink';
+
+  @override
+  String get todoCaseConvertedSnack => 'Case created and linked';
+
+  @override
+  String get todoCaseBadge => 'Case';
 }

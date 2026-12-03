@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/tools/todo/models/todo_task.dart';
 import 'package:tool_lab/tools/todo/todo_colors.dart';
 import 'package:tool_lab/tools/todo/todo_format.dart';
@@ -305,6 +306,12 @@ class _TaskMeta extends StatelessWidget {
           icon: task.reminders.any((r) => r.alarm)
               ? Icons.alarm
               : Icons.notifications_none,
+        ),
+      if (task.caseId != null)
+        _MetaItem(
+          icon: Icons.topic_outlined,
+          label: l10n.todoCaseBadge,
+          color: AppTheme.accentAmberLight,
         ),
       if (attachments > 0)
         _MetaItem(icon: Icons.attach_file, label: '$attachments'),
