@@ -4,6 +4,7 @@ import 'package:tool_lab/helpers/syntax/language_detector.dart';
 import 'package:tool_lab/helpers/syntax/language_registry.dart';
 import 'package:tool_lab/helpers/syntax/syntax_highlighter.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
+import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/widgets/mermaid/mermaid_viewer.dart';
 
 /// A fenced markdown code block with TextMate syntax highlighting.
@@ -50,7 +51,7 @@ class _MarkdownCodeBlockState extends State<MarkdownCodeBlock> {
 
     final codeStyle = TextStyle(
       fontFamily: 'monospace',
-      fontFamilyFallback: const ['Courier', 'Consolas'],
+      fontFamilyFallback: AppTheme.monospaceFontFallback,
       fontSize: 14,
       height: 1.4,
       color: theme.colorScheme.onSurface,

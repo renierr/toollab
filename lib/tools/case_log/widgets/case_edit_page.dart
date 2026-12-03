@@ -201,19 +201,23 @@ class _CaseEditPageState extends State<CaseEditPage> with DisposeCleanup {
         builder: (context, padding) => ListView(
           padding: padding,
           children: [
-            TextField(
-              controller: _title,
-              autofocus: widget.existing == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.caseLogFieldTitle,
-                hintText: l10n.caseLogFieldTitleHint,
-                errorText: _titleError,
-                border: const OutlineInputBorder(),
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: TextField(
+                controller: _title,
+                autofocus: widget.existing == null,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l10n.caseLogFieldTitle,
+                  hintText: l10n.caseLogFieldTitleHint,
+                  errorText: _titleError,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) {
+                  if (_titleError != null) setState(() => _titleError = null);
+                },
               ),
-              onChanged: (_) {
-                if (_titleError != null) setState(() => _titleError = null);
-              },
             ),
             const SizedBox(height: 16),
             Text(

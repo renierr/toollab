@@ -370,19 +370,24 @@ class _CaseEntryEditPageState extends State<CaseEntryEditPage>
               ),
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: _title,
-              autofocus: widget.existing == null && widget.initialTitle == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: l10n.caseLogEntrySubject,
-                hintText: l10n.caseLogEntrySubjectHint,
-                errorText: _titleError,
-                border: const OutlineInputBorder(),
+            Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: TextField(
+                controller: _title,
+                autofocus:
+                    widget.existing == null && widget.initialTitle == null,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: l10n.caseLogEntrySubject,
+                  hintText: l10n.caseLogEntrySubjectHint,
+                  errorText: _titleError,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: (_) {
+                  if (_titleError != null) setState(() => _titleError = null);
+                },
               ),
-              onChanged: (_) {
-                if (_titleError != null) setState(() => _titleError = null);
-              },
             ),
             const SizedBox(height: 16),
             Text(

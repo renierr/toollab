@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
+import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/tools/text_editor/text_editor_languages.dart';
 import 'package:tool_lab/tools/text_editor/text_editor_state.dart';
 import 'package:tool_lab/tools/text_editor/widgets/text_editor_find_bar.dart';
@@ -20,9 +21,10 @@ class TextEditorSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final numberStyle = TextStyle(
+      fontFamily: 'monospace',
       fontSize: state.fontSize * _numberScale,
       height: _lineHeight / _numberScale,
-      fontFamilyFallback: const ['Consolas', 'Courier New', 'monospace'],
+      fontFamilyFallback: AppTheme.monospaceFontFallback,
     );
     return CodeEditor(
       controller: state.controller,
@@ -30,9 +32,10 @@ class TextEditorSurface extends StatelessWidget {
       findController: state.findController,
       wordWrap: state.wordWrap,
       style: CodeEditorStyle(
+        fontFamily: 'monospace',
         fontSize: state.fontSize,
         fontHeight: _lineHeight,
-        fontFamilyFallback: const ['Consolas', 'Courier New', 'monospace'],
+        fontFamilyFallback: AppTheme.monospaceFontFallback,
         cursorColor: theme.colorScheme.primary,
         selectionColor: theme.colorScheme.primary.withValues(alpha: 0.25),
         highlightColor: theme.colorScheme.primary.withValues(alpha: 0.15),

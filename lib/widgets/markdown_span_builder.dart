@@ -165,7 +165,7 @@ class MarkdownSpanBuilder {
       text: line,
       style: TextStyle(
         fontFamily: 'monospace',
-        fontFamilyFallback: const ['Courier', 'Consolas'],
+        fontFamilyFallback: AppTheme.monospaceFontFallback,
         fontSize: 14,
         fontWeight: FontWeight.bold,
         color: fadedColor,
@@ -179,7 +179,7 @@ class MarkdownSpanBuilder {
       text: line,
       style: TextStyle(
         fontFamily: 'monospace',
-        fontFamilyFallback: const ['Courier', 'Consolas'],
+        fontFamilyFallback: AppTheme.monospaceFontFallback,
         fontSize: 14,
         color: theme.colorScheme.onSurface.withValues(alpha: 0.85),
         backgroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.08),
@@ -332,7 +332,7 @@ class MarkdownSpanBuilder {
     final fadedColor = theme.colorScheme.onSurface.withValues(alpha: 0.35);
     final codeStyle = TextStyle(
       fontFamily: 'monospace',
-      fontFamilyFallback: const ['Courier', 'Consolas'],
+      fontFamilyFallback: AppTheme.monospaceFontFallback,
       fontSize: (baseStyle.fontSize ?? 14) * 0.9,
       color: theme.colorScheme.onSurface,
       backgroundColor: theme.colorScheme.onSurface.withValues(alpha: 0.22),

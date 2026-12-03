@@ -246,16 +246,20 @@ class _MarkdownEditorFieldState extends State<MarkdownEditorField> {
                         ),
                 )
               else
-                RepaintBoundary(
-                  child: TextField(
-                    controller: widget.controller,
-                    minLines: widget.minLines,
-                    maxLines: null,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      hintText: widget.hint,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.all(12),
+                Semantics(
+                  container: true,
+                  explicitChildNodes: true,
+                  child: RepaintBoundary(
+                    child: TextField(
+                      controller: widget.controller,
+                      minLines: widget.minLines,
+                      maxLines: null,
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: widget.hint,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.all(12),
+                      ),
                     ),
                   ),
                 ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
@@ -15,6 +16,12 @@ class AppTheme {
   static const Color statusBlue = Color(0xFF4FC3F7);
   static const Color statusOrange = Color(0xFFFF9800);
   static const Color favoriteStar = Color(0xFFFFCA28);
+
+  // Null on Linux/Android so fontconfig skips scanning for Windows fonts.
+  static List<String>? get monospaceFontFallback =>
+      defaultTargetPlatform == TargetPlatform.windows
+      ? const ['Consolas', 'Courier New']
+      : null;
 
   /// Focus overlay that still reads from across a room. Only keyboard and
   /// D-pad navigation show it, so a stronger value costs touch users nothing.
