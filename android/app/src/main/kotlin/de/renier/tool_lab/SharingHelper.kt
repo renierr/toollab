@@ -120,8 +120,21 @@ object SharingHelper {
             pfd.close()
             return null
         }
+        val path = "/proc/self/fd/${pfd.fd}"
+        // Reopening the fd path rechecks the file's own permissions; a file in
+        // the sender's private dir fails that, so it needs a copy instead.
+        val reopenable = try {
+            Os.close(Os.open(path, OsConstants.O_RDONLY, 0))
+            true
+        } catch (_: Exception) {
+            false
+        }
+        if (!reopenable) {
+            pfd.close()
+            return null
+        }
         val fd = pfd.detachFd()
-        return mapOf("fd" to fd, "path" to "/proc/self/fd/$fd")
+        return mapOf("fd" to fd, "path" to path)
     }
 
     private fun pruneOldCopies(dir: File) {
