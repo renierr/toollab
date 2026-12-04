@@ -1,6 +1,5 @@
 import 'dart:io';
 
-
 import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:tool_lab/helpers/headless_localizations.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';

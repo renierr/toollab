@@ -103,6 +103,16 @@ class SharedFile {
 
   bool get needsCopy => path.isEmpty && contentUri != null;
 
+  /// Android: [path] reads [contentUri] through an open descriptor. It is no
+  /// folder member, not writable, and invalid once the tool closes.
+  bool get isDescriptor => isDescriptorPath(path);
+
+  static bool isDescriptorPath(String path) =>
+      path.startsWith('/proc/self/fd/');
+
+  /// What to hand another app: the original URI when there is one.
+  String get externalPath => contentUri ?? path;
+
   /// Where the content lives, for playback and duplicate checks.
   Uri get uri => contentUri != null ? Uri.parse(contentUri!) : Uri.file(path);
 }

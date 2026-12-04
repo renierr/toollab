@@ -66,7 +66,7 @@ class _PaperlessPageState extends State<PaperlessPage>
       context.read<PaperlessState>().refreshAll();
     });
 
-    final sharingSub = SharingService.instance.onLocalSharedData.listen(
+    final sharingSub = SharingService.instance.onResolvedData.listen(
       (data) => _queueFiles(data.files),
     );
     onDispose(sharingSub.cancel);

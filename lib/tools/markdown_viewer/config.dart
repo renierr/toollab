@@ -21,6 +21,7 @@ class MarkdownViewerTool {
       accept: ['text/markdown', 'text/x-markdown', 'text/plain', 'text/*'],
     ),
     fileExtensions: ['md', 'txt', 'markdown'],
+    readsDescriptorPaths: true,
     createPage: (sd) => MarkdownViewerToolPage(sharedFile: sd?.firstFile),
   );
 }

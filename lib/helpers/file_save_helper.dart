@@ -337,12 +337,27 @@ class FileSaveHelper {
     }
   }
 
+  /// Other apps cannot reach a descriptor path; they get a named temp copy.
+  static Future<String> _handOverPath(String path, String? name) async {
+    if (!SharedFile.isDescriptorPath(path)) return path;
+    final safe = (name ?? 'file').replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    final target = await TempFileManager.createFile(
+      'hand_over/${DateTime.now().microsecondsSinceEpoch}/$safe',
+    );
+    await File(path).copy(target);
+    return target;
+  }
+
   /// Opens the file using the default native system app.
-  static Future<void> openFile(String path, String mimeType) async {
+  static Future<void> openFile(
+    String path,
+    String mimeType, {
+    String? name,
+  }) async {
     try {
       if (Platform.isAndroid) {
         await _channel.invokeMethod('openFile', {
-          'uri': path,
+          'uri': await _handOverPath(path, name),
           'mimeType': mimeType,
         });
       } else if (Platform.isWindows) {
@@ -360,10 +375,15 @@ class FileSaveHelper {
   }
 
   /// Shares the file natively using share_plus on all platforms (mobile & desktop).
-  static Future<void> shareFile(String path, String mimeType) async {
+  static Future<void> shareFile(
+    String path,
+    String mimeType, {
+    String? name,
+  }) async {
     try {
+      final shared = await _handOverPath(path, name);
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(path, mimeType: mimeType)]),
+        ShareParams(files: [XFile(shared, mimeType: mimeType)]),
       );
     } catch (e) {
       errorLog('Error sharing file: $e');
@@ -449,7 +469,7 @@ class FileSaveHelper {
     final matchingTools = SharingService.instance.getMatchingTools(file);
 
     if (matchingTools.isEmpty) {
-      await shareFile(path, mimeType);
+      await shareFile(path, mimeType, name: name);
       return;
     }
 
@@ -477,7 +497,7 @@ class FileSaveHelper {
     if (result != null) {
       final (selectedTool, remember) = result;
       if (selectedTool.id == SystemToolIds.share) {
-        await shareFile(path, mimeType);
+        await shareFile(path, mimeType, name: name);
       } else {
         if (remember) {
           await SharingService.instance.setDefaultTool(
@@ -485,11 +505,18 @@ class FileSaveHelper {
             selectedTool.id,
           );
         }
+        final handed = file.isDescriptor && !selectedTool.readsDescriptorPaths
+            ? SharedFile(
+                path: await _handOverPath(file.path, name),
+                name: name,
+                mimeType: file.mimeType,
+              )
+            : file;
         if (context.mounted) {
           unawaited(
             GoRouter.of(
               context,
-            ).push(selectedTool.route, extra: SharedData.single(file)),
+            ).push(selectedTool.route, extra: SharedData.single(handed)),
           );
         }
       }

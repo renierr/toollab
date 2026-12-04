@@ -6,6 +6,7 @@ import 'package:tool_lab/core/tool_model.dart';
 import 'package:tool_lab/core/tool_registry.dart';
 import 'package:tool_lab/services/database_service.dart';
 import 'package:tool_lab/helpers/mime_type_helper.dart';
+import 'package:tool_lab/helpers/temp_file_manager.dart';
 
 /// An open Android file descriptor, readable through [path] in this process.
 class SharedDescriptor {
@@ -24,14 +25,17 @@ class SharingService {
 
   final _sharedFileStreamController = StreamController<SharedFile>.broadcast();
   final _sharedFilesStreamController = StreamController<SharedData>.broadcast();
+  final _resolvedStreamController = StreamController<SharedData>.broadcast();
 
-  Stream<SharedFile> get onSharedFile => _sharedFileStreamController.stream;
+  /// Raw arrivals, possibly still unread streams; the app routes these.
   Stream<SharedData> get onSharedData => _sharedFilesStreamController.stream;
 
-  /// Shares whose files all have a local [SharedFile.path]; streamed ones
-  /// reach their tool through routing, copied or not as the tool needs.
-  Stream<SharedData> get onLocalSharedData =>
-      onSharedData.where((data) => !data.files.any((f) => f.needsCopy));
+  /// A share after the app routed it, with a readable [SharedFile.path]:
+  /// for open tool pages that load whatever arrives.
+  Stream<SharedData> get onResolvedData => _resolvedStreamController.stream;
+
+  /// First file of [onResolvedData].
+  Stream<SharedFile> get onSharedFile => _sharedFileStreamController.stream;
 
   SharingService._() {
     if (Platform.isAndroid) {
@@ -43,12 +47,9 @@ class SharingService {
     if (call.method == 'onSharedFile') {
       final map = call.arguments as Map?;
       if (map != null) {
-        final sharedFile = SharedFile.fromMap(map);
-        // onSharedFile listeners read [SharedFile.path]; a stream has none yet.
-        if (!sharedFile.needsCopy) {
-          _sharedFileStreamController.add(sharedFile);
-        }
-        _sharedFilesStreamController.add(SharedData.single(sharedFile));
+        _sharedFilesStreamController.add(
+          SharedData.single(SharedFile.fromMap(map)),
+        );
       }
     } else if (call.method == 'onSharedFiles') {
       final list = call.arguments as List?;
@@ -57,12 +58,61 @@ class SharingService {
             .map((item) => SharedFile.fromMap(item as Map))
             .toList();
         if (files.isNotEmpty) {
-          if (!files.first.needsCopy) {
-            _sharedFileStreamController.add(files.first);
-          }
           _sharedFilesStreamController.add(SharedData(files));
         }
       }
+    }
+  }
+
+  void announce(SharedData data) {
+    final local = data.files.where((f) => !f.needsCopy).toList();
+    if (local.isEmpty) return;
+    _resolvedStreamController.add(SharedData(local, text: data.text));
+    _sharedFileStreamController.add(local.first);
+  }
+
+  final Map<String, List<SharedDescriptor>> _toolDescriptors = {};
+
+  /// [data] as [tool] reads it: streams pass through to a tool that takes
+  /// them, a tool that reads paths gets descriptors, any other one copy in
+  /// the temp session. Descriptors close with [releaseFor].
+  Future<SharedData> resolveFor(ToolModel tool, SharedData data) async {
+    if (tool.acceptsContentUris || !data.files.any((f) => f.needsCopy)) {
+      return data;
+    }
+    final files = <SharedFile>[];
+    for (final file in data.files) {
+      final uri = file.contentUri;
+      if (!file.needsCopy || uri == null) {
+        files.add(file);
+        continue;
+      }
+      final descriptor = tool.readsDescriptorPaths
+          ? await openDescriptor(uri)
+          : null;
+      if (descriptor == null) {
+        files.addAll((await materialize(SharedData.single(file))).files);
+        continue;
+      }
+      (_toolDescriptors[tool.id] ??= []).add(descriptor);
+      files.add(
+        SharedFile(
+          path: descriptor.path,
+          name: file.name,
+          mimeType: file.mimeType,
+          origin: file.origin,
+          contentUri: uri,
+        ),
+      );
+    }
+    return SharedData(files, text: data.text);
+  }
+
+  /// Closes the descriptors [resolveFor] opened for the tool [toolId].
+  Future<void> releaseFor(String toolId) async {
+    final descriptors = _toolDescriptors.remove(toolId) ?? const [];
+    for (final descriptor in descriptors) {
+      await closeDescriptor(descriptor);
     }
   }
 
@@ -129,7 +179,6 @@ class SharingService {
   /// Android: a seekable path onto [uri] without a copy, or null when the
   /// provider only offers a pipe. Release it with [closeDescriptor].
   Future<SharedDescriptor?> openDescriptor(String uri) async {
-    if (!Platform.isAndroid) return null;
     try {
       final result = await _channel.invokeMapMethod<String, Object?>(
         'openDescriptor',
@@ -158,6 +207,9 @@ class SharingService {
   /// [targetDir] when given so the caller's temp cleanup covers the copy.
   Future<SharedData> materialize(SharedData data, {String? targetDir}) async {
     if (!data.files.any((f) => f.needsCopy)) return data;
+    targetDir ??=
+        '${(await TempFileManager.sessionDir).path}/shared/'
+        '${DateTime.now().microsecondsSinceEpoch}';
     final files = <SharedFile>[];
     for (final file in data.files) {
       if (!file.needsCopy) {
@@ -168,7 +220,7 @@ class SharingService {
         final path = await _channel.invokeMethod<String>('materialize', {
           'uri': file.contentUri,
           'name': file.name,
-          'targetDir': ?targetDir,
+          'targetDir': targetDir,
         });
         if (path == null) continue;
         files.add(

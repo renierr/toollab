@@ -268,10 +268,10 @@ class _ToolLabAppState extends State<ToolLabApp> with WidgetsBindingObserver {
   }
 
   Future<void> _openShared(ToolModel tool, SharedData data) async {
-    final shared = tool.acceptsContentUris
-        ? data
-        : await SharingService.instance.materialize(data);
+    final sharing = SharingService.instance;
+    final shared = await sharing.resolveFor(tool, data);
     if (!mounted || shared.isEmpty) return;
+    sharing.announce(shared);
     _router.go(tool.route, extra: shared);
   }
 

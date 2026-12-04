@@ -248,6 +248,13 @@ class _PdfViewerPageState extends State<PdfViewerPage> with DisposeCleanup {
           context: context,
           path: _filePath!,
           mimeType: 'application/pdf',
+          sharedFile: _fileName == null
+              ? null
+              : SharedFile(
+                  path: _filePath!,
+                  name: _fileName!,
+                  mimeType: 'application/pdf',
+                ),
         );
       }
     } catch (e) {

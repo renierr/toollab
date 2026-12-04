@@ -20,6 +20,7 @@ class PdfViewerTool {
     shareTarget: const ShareTargetConfig(accept: ['application/pdf']),
     fileExtensions: ['pdf'],
     androidProcessIsolated: true,
+    readsDescriptorPaths: true,
     createPage: (sd) => PdfViewerPage(sharedFile: sd?.firstFile),
   );
 }

@@ -91,6 +91,7 @@ class TextEditorTool {
       'md',
       'markdown',
     ],
+    readsDescriptorPaths: true,
     createPage: (sd) => TextEditorToolPage(sharedFile: sd?.firstFile),
   );
 }

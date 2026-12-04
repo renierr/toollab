@@ -348,14 +348,16 @@ class ChiptunePlaybackState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     try {
       if (!_isNativeAudioName(file.name) && _isAudioName(file.name)) {
-        if (await _loadSystemAudio(file.path, file.name)) {
+        // The player streams the original URI and keeps playing after the
+        // tool closes, when a descriptor would already be gone.
+        if (await _loadSystemAudio(file.externalPath, file.name)) {
           await player.play();
           return;
         }
         final mimeType = file.mimeType == 'application/octet-stream'
             ? MimeTypeHelper.getMimeType(file.name)
             : file.mimeType;
-        if (await _openExternally(file.path, mimeType)) return;
+        if (await _openExternally(file.externalPath, mimeType)) return;
         _emit((l10n) => l10n.chipUnsupportedAudioFormat);
         return;
       }

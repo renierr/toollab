@@ -151,12 +151,14 @@ class TextEditorState extends ChangeNotifier {
   }
 
   Future<void> loadSharedFile(SharedFile file, {String? tempPath}) async {
+    // A descriptor is read-only and closes with the tool: no in-place save.
+    final path = file.isDescriptor ? null : file.path;
     await _load(
       File(file.path),
-      path: file.path,
+      path: path,
       name: file.name,
       origin: file.origin,
-      recentPath: tempPath ?? file.path,
+      recentPath: tempPath ?? path,
     );
   }
 
@@ -218,9 +220,10 @@ class TextEditorState extends ChangeNotifier {
     }
   }
 
+  /// A null [path] keeps the text unsaved, so saving asks where to.
   Future<void> _load(
     File file, {
-    required String path,
+    required String? path,
     required String name,
     SharedFileOrigin? origin,
     String? recentPath,
@@ -255,14 +258,17 @@ class TextEditorState extends ChangeNotifier {
       _cleanSnapshot = controller.text;
       findController.close();
       _dirty = false;
-      await _recordRecent(
-        TextEditorRecentFile(
-          path: recentPath ?? path,
-          name: name,
-          openedAt: DateTime.now(),
-          origin: origin,
-        ),
-      );
+      final recent = recentPath ?? path;
+      if (recent != null) {
+        await _recordRecent(
+          TextEditorRecentFile(
+            path: recent,
+            name: name,
+            openedAt: DateTime.now(),
+            origin: origin,
+          ),
+        );
+      }
     } catch (error) {
       errorLog('[TextEditorState] Load failed: $error');
       _error = error.toString().replaceFirst('Exception: ', '');

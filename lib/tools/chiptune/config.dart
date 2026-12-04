@@ -60,6 +60,7 @@ class ChiptuneTool {
       'opus',
       'wma',
     ],
+    readsDescriptorPaths: true,
     createPage: (sd) => ChiptunePage(sharedFile: sd?.firstFile),
     syncDelegateFactory: ChiptuneSyncDelegate.new,
     stateProviders: () => [

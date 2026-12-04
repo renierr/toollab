@@ -87,7 +87,9 @@ class _ImageViewerPageState extends State<ImageViewerPage> with DisposeCleanup {
         final size = await diskFile.length();
         await _controller.loadImage(bytes, file.name, size);
         if (mounted) setState(() => _unsupportedFile = null);
-        unawaited(_scanSiblingsIfAvailable(file.path));
+        if (!file.isDescriptor) {
+          unawaited(_scanSiblingsIfAvailable(file.path));
+        }
       }
     } on UnsupportedImageFormatException {
       _showUnsupported(file);
@@ -474,10 +476,17 @@ class _ImageViewerPageState extends State<ImageViewerPage> with DisposeCleanup {
                 fileName: file.name,
                 onOpenExternally: file.path.isEmpty
                     ? null
-                    : () => FileSaveHelper.openFile(file.path, file.mimeType),
+                    : () => FileSaveHelper.openFile(
+                        file.externalPath,
+                        file.mimeType,
+                      ),
                 onShare: file.path.isEmpty
                     ? null
-                    : () => FileSaveHelper.shareFile(file.path, file.mimeType),
+                    : () => FileSaveHelper.shareFile(
+                        file.path,
+                        file.mimeType,
+                        name: file.name,
+                      ),
                 onChooseAnother: () => setState(() => _unsupportedFile = null),
               );
             } else if (_controller.uiImage == null && _isLoadingIncoming) {

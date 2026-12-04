@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../services/sharing_service.dart';
 import 'tool_model.dart';
 
 /// Wraps a tool's route page and runs [ToolModel.onClose] once the last open
@@ -49,6 +50,11 @@ class _ToolRouteScopeState extends State<ToolRouteScope> {
       ToolRouteScope._open[tool.id] = left;
     } else {
       ToolRouteScope._open.remove(tool.id);
+      scheduleMicrotask(() {
+        if (ToolRouteScope.openCount(tool.id) == 0) {
+          unawaited(SharingService.instance.releaseFor(tool.id));
+        }
+      });
       final onClose = tool.onClose;
       final appContext = _appContext;
       if (onClose != null && appContext != null) {

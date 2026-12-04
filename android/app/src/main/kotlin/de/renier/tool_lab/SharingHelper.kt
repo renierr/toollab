@@ -62,10 +62,9 @@ object SharingHelper {
                         var contentUri: String? = null
                         if (path == null) {
                             name = displayName(context, uri) ?: name
-                            val type = context.contentResolver.getType(uri) ?: mimeType
-                            // Videos stream from the provider; a tool that needs a
-                            // file asks for a copy through "materialize".
-                            if (uri.scheme == "content" && (shareTarget != null || type.startsWith("video/") || mimeType.startsWith("video/"))) {
+                            // Content streams from the provider; once the target tool is
+                            // known, Dart opens a descriptor or asks for one copy.
+                            if (uri.scheme == "content") {
                                 contentUri = uri.toString()
                                 path = ""
                             } else {

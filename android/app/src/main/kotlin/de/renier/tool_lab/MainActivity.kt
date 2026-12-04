@@ -205,8 +205,13 @@ open class MainActivity : FlutterFragmentActivity() {
         }
         name = normalizeDuplicateSuffix(name)
         val safeName = name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        // Without a Dart temp dir nothing deletes these copies; drop old ones here.
         val directory = targetDir?.let { File(it) }
-            ?: File(cacheDir, "fast_drop/${UUID.randomUUID()}")
+            ?: File(cacheDir, "fast_drop").let { root ->
+                val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+                root.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.deleteRecursively() }
+                File(root, UUID.randomUUID().toString())
+            }
         directory.mkdirs()
         val output = uniqueFile(directory, safeName)
         contentResolver.openInputStream(uri)?.use { input ->

@@ -40,6 +40,7 @@ class ImageViewerTool {
     descriptionL10n: (l10n) => l10n.toolDescImageViewer,
     shareTarget: const ShareTargetConfig(accept: ['image/*']),
     fileExtensions: imageViewerExtensions,
+    readsDescriptorPaths: true,
     createPage: (sd) => ImageViewerPage(sharedFile: sd?.firstFile),
   );
 }
