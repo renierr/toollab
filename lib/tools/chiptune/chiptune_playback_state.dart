@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart' show XFile;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:tool_lab/core/shared_file.dart';
+import 'package:tool_lab/services/sharing_service.dart';
 import 'package:tool_lab/helpers/debug_log.dart';
 import 'package:tool_lab/helpers/file_save_helper.dart';
 import 'package:tool_lab/helpers/mime_type_helper.dart';
@@ -387,7 +388,9 @@ class ChiptunePlaybackState extends ChangeNotifier with WidgetsBindingObserver {
       }
     } else {
       try {
-        final bytes = await file.readAsBytes();
+        final bytes = file.path.startsWith('content://')
+            ? await SharingService.instance.readContentBytes(file.path)
+            : await file.readAsBytes();
         loaded = await _loadBytes(bytes, file.name, notifyOnError: false);
       } catch (_) {
         loaded = false;

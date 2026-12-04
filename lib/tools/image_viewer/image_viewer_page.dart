@@ -108,7 +108,9 @@ class _ImageViewerPageState extends State<ImageViewerPage> with DisposeCleanup {
       final size = await file.length();
       await _controller.loadImage(bytes, file.name, size);
       if (mounted) setState(() => _unsupportedFile = null);
-      if (file.path.isNotEmpty) unawaited(_scanSiblingsIfAvailable(file.path));
+      if (file.path.isNotEmpty && !SharedFile.isDescriptorPath(file.path)) {
+        unawaited(_scanSiblingsIfAvailable(file.path));
+      }
     } on UnsupportedImageFormatException {
       _showUnsupported(
         SharedFile(
@@ -479,6 +481,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> with DisposeCleanup {
                     : () => FileSaveHelper.openFile(
                         file.externalPath,
                         file.mimeType,
+                        name: file.name,
                       ),
                 onShare: file.path.isEmpty
                     ? null
@@ -495,6 +498,7 @@ class _ImageViewerPageState extends State<ImageViewerPage> with DisposeCleanup {
               mainContent = Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: FileDropZone(
+                  androidDescriptors: true,
                   onFileSelected: _onFileSelected,
                   allowedExtensions: ImageViewerTool.config.fileExtensions,
                   typeLabel: l10n.imgViewTypeLabel,

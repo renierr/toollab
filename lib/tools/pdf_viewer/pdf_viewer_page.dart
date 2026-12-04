@@ -398,6 +398,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> with DisposeCleanup {
       return ToolLayout(
         title: PdfViewerTool.config.localizedName(l10n),
         child: FileDropZone(
+          androidDescriptors: true,
           onFileSelected: _onFileSelected,
           allowedExtensions: PdfViewerTool.config.fileExtensions,
           allowedMimeTypes: const ['application/pdf'],

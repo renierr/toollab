@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:tool_lab/core/tool_route_scope.dart';
 import 'package:tool_lab/helpers/temp_file_manager.dart';
+import 'package:tool_lab/services/sharing_service.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/widgets/tv_file_picker_dialog.dart';
 
@@ -28,6 +30,12 @@ class FileDropZone extends StatefulWidget {
   /// instead of copying the file, for consumers that can stream it.
   final bool androidContentUris;
 
+  /// Android: hands back a read-only descriptor path (`/proc/self/fd/N`)
+  /// instead of a copy. It closes with the enclosing tool, so only for
+  /// tools that read by path, never write back and take the name from
+  /// [XFile.name].
+  final bool androidDescriptors;
+
   /// When the Android streaming picker is used, its cache copies are written
   /// into this scope's temp session dir and tracked here, so the owning page
   /// removes them on dispose.
@@ -51,6 +59,7 @@ class FileDropZone extends StatefulWidget {
     this.multiple = false,
     this.useAndroidStreamingPicker = false,
     this.androidContentUris = false,
+    this.androidDescriptors = false,
     this.tempScope,
   }) : assert(
          onFileSelected != null || onFilesSelected != null,
@@ -96,14 +105,20 @@ class _FileDropZoneState extends State<FileDropZone> {
             : null,
         mimeTypes: widget.allowedMimeTypes,
       );
+      if (!mounted) return;
+      final descriptorOwner = widget.androidDescriptors
+          ? ToolRouteScope.toolIdOf(context)
+          : null;
       if (Platform.isAndroid &&
-          (widget.useAndroidStreamingPicker || widget.androidContentUris)) {
+          (widget.useAndroidStreamingPicker ||
+              widget.androidContentUris ||
+              descriptorOwner != null)) {
         final scope = widget.tempScope;
         final result = await _filePickerChannel
             .invokeMethod<List<dynamic>>('pickFiles', {
               'multiple': widget.multiple,
               'mimeTypes': widget.allowedMimeTypes ?? const <String>[],
-              'copy': !widget.androidContentUris,
+              'copy': !widget.androidContentUris && descriptorOwner == null,
               if (scope != null)
                 'targetDir': (await TempFileManager.sessionDir).path,
             });
@@ -114,15 +129,23 @@ class _FileDropZoneState extends State<FileDropZone> {
           final tempName = entry['tempName'] as String?;
           if (scope != null && tempName != null) scope.track(tempName);
         }
-        final files = entries
-            .map(
-              (entry) => XFile(
-                (entry['path'] ?? entry['uri'])! as String,
-                name: entry['name']! as String,
-                mimeType: entry['mimeType']! as String,
-              ),
-            )
-            .toList();
+        final files = <XFile>[];
+        for (final entry in entries) {
+          final name = entry['name']! as String;
+          final mimeType = entry['mimeType']! as String;
+          var path = (entry['path'] ?? entry['uri'])! as String;
+          if (descriptorOwner != null && entry['path'] == null) {
+            final readable = await SharingService.instance.readablePathFor(
+              descriptorOwner,
+              path,
+              name: name,
+              mimeType: mimeType,
+            );
+            if (readable == null) continue;
+            path = readable;
+          }
+          files.add(XFile(path, name: name, mimeType: mimeType));
+        }
         if (files.isNotEmpty && mounted) {
           if (widget.onFilesSelected != null) {
             widget.onFilesSelected!(files);

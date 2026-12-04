@@ -77,6 +77,7 @@ class _FileConverterPageState extends State<FileConverterPage>
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: FileDropZone(
+            androidDescriptors: true,
             onFileSelected: _onFileSelected,
             allowedExtensions: DocFormat.allExtensions,
             typeLabel: l10n.fileConverterTypeLabel,

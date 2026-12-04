@@ -172,6 +172,7 @@ class _CodeHighlightToolPageState extends State<CodeHighlightToolPage>
         body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: FileDropZone(
+            androidDescriptors: true,
             onFileSelected: _onFileSelected,
             allowedExtensions: CodeHighlightTool.config.fileExtensions,
             typeLabel: l10n.codeHighlightTypeLabel,

@@ -112,6 +112,36 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  test('a picked file is owned by its tool until release', () async {
+    final path = await SharingService.instance.readablePathFor(
+      'picker-tool',
+      'content://provider/doc',
+      name: 'doc.pdf',
+      mimeType: 'application/pdf',
+    );
+    expect(path, '/proc/self/fd/42');
+
+    await SharingService.instance.releaseFor('picker-tool');
+    expect(calls, ['openDescriptor', 'closeDescriptor']);
+  });
+
+  test('reading bytes leaves no descriptor open', () async {
+    final source = File('${work.path}/mod.xm')..writeAsBytesSync([1, 2, 3]);
+    messenger.setMockMethodCallHandler(sharing, (call) async {
+      calls.add(call.method);
+      return call.method == 'openDescriptor'
+          ? {'fd': 7, 'path': source.path}
+          : true;
+    });
+
+    final bytes = await SharingService.instance.readContentBytes(
+      'content://provider/mod',
+    );
+
+    expect(bytes, [1, 2, 3]);
+    expect(calls, ['openDescriptor', 'closeDescriptor']);
+  });
+
   test('open pages only hear about readable files', () async {
     final heard = <SharedData>[];
     final sub = SharingService.instance.onResolvedData.listen(heard.add);

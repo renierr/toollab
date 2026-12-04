@@ -78,7 +78,16 @@ class _TextEditorToolPageState extends State<TextEditorToolPage>
     await _state.loadSharedFile(file);
   }
 
-  Future<void> _openDropped(XFile file) => _state.openLocalPath(file.path);
+  Future<void> _openDropped(XFile file) =>
+      SharedFile.isDescriptorPath(file.path)
+      ? _state.loadSharedFile(
+          SharedFile(
+            path: file.path,
+            name: file.name,
+            mimeType: file.mimeType ?? 'text/plain',
+          ),
+        )
+      : _state.openLocalPath(file.path);
 
   Future<void> _openRecent(TextEditorRecentFile recent) async {
     final opened = await _state.openRecent(recent);
@@ -238,6 +247,7 @@ class _TextEditorToolPageState extends State<TextEditorToolPage>
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: FileDropZone(
+                    androidDescriptors: true,
                     tempScope: _scope,
                     onFileSelected: _openDropped,
                     allowedExtensions: TextEditorTool.config.fileExtensions,

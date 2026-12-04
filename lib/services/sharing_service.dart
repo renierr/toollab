@@ -108,6 +108,55 @@ class SharingService {
     return SharedData(files, text: data.text);
   }
 
+  /// A path onto [uri] owned by the tool [toolId], closed with it; one copy
+  /// in the temp session when the provider only offers a pipe.
+  Future<String?> readablePathFor(
+    String toolId,
+    String uri, {
+    required String name,
+    required String mimeType,
+  }) async {
+    final descriptor = await openDescriptor(uri);
+    if (descriptor != null) {
+      (_toolDescriptors[toolId] ??= []).add(descriptor);
+      return descriptor.path;
+    }
+    final copied = await materialize(
+      SharedData.single(
+        SharedFile(path: '', name: name, mimeType: mimeType, contentUri: uri),
+      ),
+    );
+    return copied.firstFile?.path;
+  }
+
+  /// [uri] read whole into memory, leaving neither descriptor nor copy.
+  Future<Uint8List> readContentBytes(String uri) async {
+    final descriptor = await openDescriptor(uri);
+    if (descriptor != null) {
+      try {
+        return await File(descriptor.path).readAsBytes();
+      } finally {
+        await closeDescriptor(descriptor);
+      }
+    }
+    final copy = (await materialize(
+      SharedData.single(
+        SharedFile(
+          path: '',
+          name: 'stream',
+          mimeType: 'application/octet-stream',
+          contentUri: uri,
+        ),
+      ),
+    )).firstFile?.path;
+    if (copy == null) throw FileSystemException('Cannot read', uri);
+    try {
+      return await File(copy).readAsBytes();
+    } finally {
+      await File(copy).delete();
+    }
+  }
+
   /// Closes the descriptors [resolveFor] opened for the tool [toolId].
   Future<void> releaseFor(String toolId) async {
     final descriptors = _toolDescriptors.remove(toolId) ?? const [];

@@ -20,6 +20,7 @@ class MarkdownOpenView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
 
     return FileDropZone(
+      androidDescriptors: true,
       onFileSelected: onFileSelected,
       allowedExtensions: MarkdownViewerTool.config.fileExtensions,
       allowedMimeTypes: const ['text/markdown', 'text/plain'],

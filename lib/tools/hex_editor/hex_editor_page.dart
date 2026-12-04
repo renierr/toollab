@@ -111,6 +111,7 @@ class _HexEditorPageState extends State<HexEditorPage> with DisposeCleanup {
         body: Padding(
           padding: const EdgeInsets.all(16.0),
           child: FileDropZone(
+            androidDescriptors: true,
             onFileSelected: _onFileSelected,
             allowedExtensions: const [], // accept all extensions
             typeLabel: l10n.hexEditorTypeLabel,

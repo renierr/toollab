@@ -34,6 +34,8 @@ class ChiptuneEmptyState extends StatelessWidget {
           FileDropZone(
             compact: hasArchive,
             multiple: true,
+            // The playlist outlives the tool: original URIs, no descriptors.
+            androidContentUris: true,
             allowedExtensions: ChiptuneTool.config.fileExtensions,
             typeLabel: l10n.chipEmptyTypeLabel,
             accentColor: ChiptuneColors.accent,

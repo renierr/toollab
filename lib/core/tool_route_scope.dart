@@ -20,6 +20,10 @@ class ToolRouteScope extends StatefulWidget {
   @visibleForTesting
   static int openCount(String toolId) => _open[toolId] ?? 0;
 
+  /// The tool whose route [context] sits in; null outside a tool route.
+  static String? toolIdOf(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<ToolRouteScope>()?.tool.id;
+
   @override
   State<ToolRouteScope> createState() => _ToolRouteScopeState();
 }
