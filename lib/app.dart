@@ -204,6 +204,15 @@ class _ToolLabAppState extends State<ToolLabApp> with WidgetsBindingObserver {
     _lastSharedFilePath = firstFile.uri.toString();
     _lastSharedTime = now;
 
+    final targetRoute = firstFile.targetRoute;
+    final target = targetRoute == null
+        ? null
+        : ToolRegistry.all.where((t) => t.route == targetRoute).firstOrNull;
+    if (target != null) {
+      await _openShared(target, data);
+      return;
+    }
+
     final matchingTools = SharingService.instance.getMatchingTools(firstFile);
     if (matchingTools.isEmpty) {
       final context = _navigatorKey.currentContext;

@@ -18826,4 +18826,361 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unsavedChangesKeepEditing => 'Keep editing';
+
+  @override
+  String get toolNameFileHub => 'File Hub';
+
+  @override
+  String get toolDescFileHub =>
+      'Open any file: hands it to the right tool or shows it itself';
+
+  @override
+  String get fileHubTypeLabel => 'Any file';
+
+  @override
+  String get fileHubDropTitle => 'Open files';
+
+  @override
+  String get fileHubDropSubtitle =>
+      'Drop, pick or share files here — mail, archives, calendars, contacts, certificates and more';
+
+  @override
+  String get fileHubClearAll => 'Clear all';
+
+  @override
+  String get fileHubSettings => 'File Hub settings';
+
+  @override
+  String get fileHubOpenWith => 'Open with';
+
+  @override
+  String get fileHubBuiltInViewer => 'Built-in viewer';
+
+  @override
+  String fileHubSetDefault(String mime) {
+    return 'Always open $mime with this';
+  }
+
+  @override
+  String get fileHubClearDefault => 'Remove default';
+
+  @override
+  String get fileHubShare => 'Share';
+
+  @override
+  String get fileHubOpenExternally => 'Other app';
+
+  @override
+  String get fileHubSaveCopy => 'Save copy';
+
+  @override
+  String get fileHubRemove => 'Remove';
+
+  @override
+  String get fileHubCopy => 'Copy';
+
+  @override
+  String fileHubCopyFailed(String name) {
+    return 'Could not read \"$name\"';
+  }
+
+  @override
+  String get fileHubSize => 'Size';
+
+  @override
+  String get fileHubDeclaredType => 'Type';
+
+  @override
+  String get fileHubDetectedType => 'Detected from content';
+
+  @override
+  String get fileHubFrom => 'Taken from';
+
+  @override
+  String get fileHubSource => 'Source';
+
+  @override
+  String get fileHubSourceStream => 'Streamed, not copied';
+
+  @override
+  String get fileHubSourceLocal => 'Local file';
+
+  @override
+  String fileHubMimeMismatch(String mime) {
+    return 'Name and content disagree: this looks like $mime';
+  }
+
+  @override
+  String get fileHubComputeHash => 'Compute SHA-256';
+
+  @override
+  String fileHubParseFailed(String error) {
+    return 'Could not read this file: $error';
+  }
+
+  @override
+  String get fileHubViewerEmail => 'Email';
+
+  @override
+  String get fileHubViewerArchive => 'Archive';
+
+  @override
+  String get fileHubViewerCalendar => 'Calendar';
+
+  @override
+  String get fileHubViewerContacts => 'Contacts';
+
+  @override
+  String get fileHubViewerCertificate => 'Certificate';
+
+  @override
+  String get fileHubViewerTrack => 'GPS track';
+
+  @override
+  String get fileHubViewerTable => 'Table';
+
+  @override
+  String get fileHubViewerJson => 'JSON tree';
+
+  @override
+  String get fileHubNoSubject => '(no subject)';
+
+  @override
+  String get fileHubMailFrom => 'From';
+
+  @override
+  String get fileHubMailTo => 'To';
+
+  @override
+  String get fileHubMailCc => 'Cc';
+
+  @override
+  String get fileHubMailReplyTo => 'Reply to';
+
+  @override
+  String get fileHubMailDate => 'Date';
+
+  @override
+  String get fileHubMailHtml => 'Formatted';
+
+  @override
+  String get fileHubMailText => 'Plain text';
+
+  @override
+  String get fileHubMailNoBody => 'This message has no text';
+
+  @override
+  String get fileHubMailHeaders => 'All headers';
+
+  @override
+  String fileHubAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attachments',
+      one: '1 attachment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubRemoteImagesBlocked => 'Remote images are blocked';
+
+  @override
+  String get fileHubLoadImages => 'Load';
+
+  @override
+  String fileHubArchiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubArchivePassword => 'This archive needs a password';
+
+  @override
+  String get fileHubDecompressed => 'Decompressed file';
+
+  @override
+  String fileHubExtractFailed(String name) {
+    return 'Could not extract \"$name\"';
+  }
+
+  @override
+  String get fileHubFilter => 'Filter';
+
+  @override
+  String get fileHubCalendarEmpty => 'No events in this calendar';
+
+  @override
+  String get fileHubCalendarInvitation => 'Invitation';
+
+  @override
+  String get fileHubCalendarCancellation => 'Cancellation';
+
+  @override
+  String fileHubCalendarEventCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubCalendarWhen => 'When';
+
+  @override
+  String get fileHubCalendarWhere => 'Where';
+
+  @override
+  String get fileHubCalendarOrganizer => 'Organizer';
+
+  @override
+  String fileHubCalendarAttendees(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attendees',
+      one: '1 attendee',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubCalendarRepeats => 'Repeats';
+
+  @override
+  String get fileHubCalendarStatus => 'Status';
+
+  @override
+  String get fileHubCalendarDescription => 'Description';
+
+  @override
+  String get fileHubContactsEmpty => 'No contacts in this file';
+
+  @override
+  String get fileHubContactsUnnamed => 'Unnamed';
+
+  @override
+  String get fileHubContactsPhone => 'Phone';
+
+  @override
+  String get fileHubContactsEmail => 'Email';
+
+  @override
+  String get fileHubContactsAddress => 'Address';
+
+  @override
+  String get fileHubContactsBirthday => 'Birthday';
+
+  @override
+  String get fileHubContactsNote => 'Note';
+
+  @override
+  String get fileHubCertValid => 'Valid';
+
+  @override
+  String get fileHubCertExpired => 'Expired';
+
+  @override
+  String get fileHubCertNotYetValid => 'Not yet valid';
+
+  @override
+  String get fileHubCertSelfSigned => 'Self-signed';
+
+  @override
+  String get fileHubCertSubject => 'Subject';
+
+  @override
+  String get fileHubCertIssuer => 'Issuer';
+
+  @override
+  String get fileHubCertValidity => 'Valid';
+
+  @override
+  String get fileHubCertAltNames => 'Alternative names';
+
+  @override
+  String get fileHubCertKey => 'Public key';
+
+  @override
+  String get fileHubCertSignature => 'Signature';
+
+  @override
+  String get fileHubCertSerial => 'Serial number';
+
+  @override
+  String fileHubCertBlockHidden(String size) {
+    return '$size, not displayed';
+  }
+
+  @override
+  String get fileHubTrackEmpty => 'No track or waypoint in this file';
+
+  @override
+  String get fileHubTrackDistance => 'Distance';
+
+  @override
+  String get fileHubTrackDuration => 'Duration';
+
+  @override
+  String get fileHubTrackSpeed => 'Avg. speed';
+
+  @override
+  String get fileHubTrackElevation => 'Climb / descent';
+
+  @override
+  String get fileHubTrackPoints => 'Points';
+
+  @override
+  String get fileHubTableEmpty => 'This table is empty';
+
+  @override
+  String get fileHubTableHeaderRow => 'First row is header';
+
+  @override
+  String fileHubTableSummary(int rows, int columns, String delimiter) {
+    return '$rows rows · $columns columns · separator $delimiter';
+  }
+
+  @override
+  String get fileHubJsonExpandAll => 'Expand all';
+
+  @override
+  String get fileHubJsonCollapseAll => 'Collapse all';
+
+  @override
+  String get fileHubSettingsOpening => 'Opening';
+
+  @override
+  String get fileHubSettingsAutoOpen => 'Open with the default right away';
+
+  @override
+  String get fileHubSettingsAutoOpenHint =>
+      'A single file with a starred default skips the hub page';
+
+  @override
+  String get fileHubSettingsRemoteImages => 'Load remote images in emails';
+
+  @override
+  String get fileHubSettingsRemoteImagesHint =>
+      'Off keeps senders from seeing when you open a mail';
+
+  @override
+  String get fileHubSettingsDefaults => 'Defaults by type';
+
+  @override
+  String get fileHubSettingsDefaultsHint =>
+      'Set with the star next to a handler';
+
+  @override
+  String get fileHubSettingsNoDefaults => 'No defaults yet';
 }

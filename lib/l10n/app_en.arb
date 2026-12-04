@@ -8796,5 +8796,190 @@
   "unsavedChangesTitle": "Unsaved changes",
   "unsavedChangesMessage": "You have unsaved changes. Save before leaving?",
   "unsavedChangesDiscard": "Discard",
-  "unsavedChangesKeepEditing": "Keep editing"
+  "unsavedChangesKeepEditing": "Keep editing",
+  "toolNameFileHub": "File Hub",
+  "toolDescFileHub": "Open any file: hands it to the right tool or shows it itself",
+  "fileHubTypeLabel": "Any file",
+  "fileHubDropTitle": "Open files",
+  "fileHubDropSubtitle": "Drop, pick or share files here — mail, archives, calendars, contacts, certificates and more",
+  "fileHubClearAll": "Clear all",
+  "fileHubSettings": "File Hub settings",
+  "fileHubOpenWith": "Open with",
+  "fileHubBuiltInViewer": "Built-in viewer",
+  "fileHubSetDefault": "Always open {mime} with this",
+  "@fileHubSetDefault": {
+    "placeholders": {
+      "mime": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubClearDefault": "Remove default",
+  "fileHubShare": "Share",
+  "fileHubOpenExternally": "Other app",
+  "fileHubSaveCopy": "Save copy",
+  "fileHubRemove": "Remove",
+  "fileHubCopy": "Copy",
+  "fileHubCopyFailed": "Could not read \"{name}\"",
+  "@fileHubCopyFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubSize": "Size",
+  "fileHubDeclaredType": "Type",
+  "fileHubDetectedType": "Detected from content",
+  "fileHubFrom": "Taken from",
+  "fileHubSource": "Source",
+  "fileHubSourceStream": "Streamed, not copied",
+  "fileHubSourceLocal": "Local file",
+  "fileHubMimeMismatch": "Name and content disagree: this looks like {mime}",
+  "@fileHubMimeMismatch": {
+    "placeholders": {
+      "mime": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubComputeHash": "Compute SHA-256",
+  "fileHubParseFailed": "Could not read this file: {error}",
+  "@fileHubParseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubViewerEmail": "Email",
+  "fileHubViewerArchive": "Archive",
+  "fileHubViewerCalendar": "Calendar",
+  "fileHubViewerContacts": "Contacts",
+  "fileHubViewerCertificate": "Certificate",
+  "fileHubViewerTrack": "GPS track",
+  "fileHubViewerTable": "Table",
+  "fileHubViewerJson": "JSON tree",
+  "fileHubNoSubject": "(no subject)",
+  "fileHubMailFrom": "From",
+  "fileHubMailTo": "To",
+  "fileHubMailCc": "Cc",
+  "fileHubMailReplyTo": "Reply to",
+  "fileHubMailDate": "Date",
+  "fileHubMailHtml": "Formatted",
+  "fileHubMailText": "Plain text",
+  "fileHubMailNoBody": "This message has no text",
+  "fileHubMailHeaders": "All headers",
+  "fileHubAttachments": "{count, plural, =1{1 attachment} other{{count} attachments}}",
+  "@fileHubAttachments": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileHubRemoteImagesBlocked": "Remote images are blocked",
+  "fileHubLoadImages": "Load",
+  "fileHubArchiveCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@fileHubArchiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileHubArchivePassword": "This archive needs a password",
+  "fileHubDecompressed": "Decompressed file",
+  "fileHubExtractFailed": "Could not extract \"{name}\"",
+  "@fileHubExtractFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubFilter": "Filter",
+  "fileHubCalendarEmpty": "No events in this calendar",
+  "fileHubCalendarInvitation": "Invitation",
+  "fileHubCalendarCancellation": "Cancellation",
+  "fileHubCalendarEventCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@fileHubCalendarEventCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileHubCalendarWhen": "When",
+  "fileHubCalendarWhere": "Where",
+  "fileHubCalendarOrganizer": "Organizer",
+  "fileHubCalendarAttendees": "{count, plural, =1{1 attendee} other{{count} attendees}}",
+  "@fileHubCalendarAttendees": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fileHubCalendarRepeats": "Repeats",
+  "fileHubCalendarStatus": "Status",
+  "fileHubCalendarDescription": "Description",
+  "fileHubContactsEmpty": "No contacts in this file",
+  "fileHubContactsUnnamed": "Unnamed",
+  "fileHubContactsPhone": "Phone",
+  "fileHubContactsEmail": "Email",
+  "fileHubContactsAddress": "Address",
+  "fileHubContactsBirthday": "Birthday",
+  "fileHubContactsNote": "Note",
+  "fileHubCertValid": "Valid",
+  "fileHubCertExpired": "Expired",
+  "fileHubCertNotYetValid": "Not yet valid",
+  "fileHubCertSelfSigned": "Self-signed",
+  "fileHubCertSubject": "Subject",
+  "fileHubCertIssuer": "Issuer",
+  "fileHubCertValidity": "Valid",
+  "fileHubCertAltNames": "Alternative names",
+  "fileHubCertKey": "Public key",
+  "fileHubCertSignature": "Signature",
+  "fileHubCertSerial": "Serial number",
+  "fileHubCertBlockHidden": "{size}, not displayed",
+  "@fileHubCertBlockHidden": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubTrackEmpty": "No track or waypoint in this file",
+  "fileHubTrackDistance": "Distance",
+  "fileHubTrackDuration": "Duration",
+  "fileHubTrackSpeed": "Avg. speed",
+  "fileHubTrackElevation": "Climb / descent",
+  "fileHubTrackPoints": "Points",
+  "fileHubTableEmpty": "This table is empty",
+  "fileHubTableHeaderRow": "First row is header",
+  "fileHubTableSummary": "{rows} rows · {columns} columns · separator {delimiter}",
+  "@fileHubTableSummary": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "columns": {
+        "type": "int"
+      },
+      "delimiter": {
+        "type": "String"
+      }
+    }
+  },
+  "fileHubJsonExpandAll": "Expand all",
+  "fileHubJsonCollapseAll": "Collapse all",
+  "fileHubSettingsOpening": "Opening",
+  "fileHubSettingsAutoOpen": "Open with the default right away",
+  "fileHubSettingsAutoOpenHint": "A single file with a starred default skips the hub page",
+  "fileHubSettingsRemoteImages": "Load remote images in emails",
+  "fileHubSettingsRemoteImagesHint": "Off keeps senders from seeing when you open a mail",
+  "fileHubSettingsDefaults": "Defaults by type",
+  "fileHubSettingsDefaultsHint": "Set with the star next to a handler",
+  "fileHubSettingsNoDefaults": "No defaults yet"
 }

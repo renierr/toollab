@@ -11,6 +11,11 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
 
+/** A tool activity that receives shares itself, as streams instead of copies. */
+interface StreamingShareTarget {
+    val shareRoute: String
+}
+
 object SharingHelper {
     private const val SHARING_CHANNEL = "de.renier.tool_lab/sharing"
     private var pendingSharedFiles: List<Map<String, String>>? = null
@@ -36,6 +41,7 @@ object SharingHelper {
             }
 
             if (uris != null && uris.isNotEmpty()) {
+                val shareTarget = context as? StreamingShareTarget
                 try {
                     val filesList = mutableListOf<Map<String, String>>()
                     for (uri in uris) {
@@ -56,7 +62,7 @@ object SharingHelper {
                             val type = context.contentResolver.getType(uri) ?: mimeType
                             // Videos stream from the provider; a tool that needs a
                             // file asks for a copy through "materialize".
-                            if (uri.scheme == "content" && (type.startsWith("video/") || mimeType.startsWith("video/"))) {
+                            if (uri.scheme == "content" && (shareTarget != null || type.startsWith("video/") || mimeType.startsWith("video/"))) {
                                 contentUri = uri.toString()
                                 path = ""
                             } else {
@@ -70,6 +76,7 @@ object SharingHelper {
                                 put("name", name)
                                 put("mimeType", mimeType)
                                 contentUri?.let { put("contentUri", it) }
+                                shareTarget?.let { put("targetRoute", it.shareRoute) }
                             })
                         }
                     }
@@ -138,6 +145,36 @@ object SharingHelper {
                                 main.post { result.success(path) }
                             } catch (e: Exception) {
                                 main.post { result.error("COPY_FAILED", e.message, null) }
+                            }
+                        }.start()
+                    }
+                    "probe" -> {
+                        val uri = call.argument<String>("uri")
+                        val length = call.argument<Int>("length") ?: 4096
+                        if (uri == null) {
+                            result.error("INVALID_ARGS", "uri required", null)
+                            return@setMethodCallHandler
+                        }
+                        val main = Handler(Looper.getMainLooper())
+                        Thread {
+                            try {
+                                val parsed = Uri.parse(uri)
+                                val size = appContext.contentResolver
+                                    .query(parsed, arrayOf(OpenableColumns.SIZE), null, null, null)
+                                    ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null }
+                                val head = appContext.contentResolver.openInputStream(parsed)?.use { input ->
+                                    val buffer = ByteArray(length)
+                                    var read = 0
+                                    while (read < length) {
+                                        val n = input.read(buffer, read, length - read)
+                                        if (n < 0) break
+                                        read += n
+                                    }
+                                    buffer.copyOf(read)
+                                } ?: ByteArray(0)
+                                main.post { result.success(mapOf("size" to size, "head" to head)) }
+                            } catch (e: Exception) {
+                                main.post { result.error("PROBE_FAILED", e.message, null) }
                             }
                         }.start()
                     }

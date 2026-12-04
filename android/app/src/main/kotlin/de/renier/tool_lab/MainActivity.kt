@@ -718,3 +718,6 @@ class XFeedActivity : MainActivity() {
 }
 class TodoActivity : MainActivity()
 class WeatherActivity : MainActivity()
+class FileHubActivity : MainActivity(), StreamingShareTarget {
+    override val shareRoute = "/file-hub"
+}

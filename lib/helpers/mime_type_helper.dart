@@ -181,6 +181,29 @@ class MimeTypeHelper {
         return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
       case 'apk':
         return 'application/vnd.android.package-archive';
+      case 'tgz':
+        return 'application/gzip';
+      case 'bz2':
+        return 'application/x-bzip2';
+      case 'xz':
+        return 'application/x-xz';
+      // Mail, calendar, contacts, certificates, tracks
+      case 'eml':
+        return 'message/rfc822';
+      case 'ics':
+        return 'text/calendar';
+      case 'vcf':
+        return 'text/vcard';
+      case 'pem':
+        return 'application/x-pem-file';
+      case 'crt':
+      case 'cer':
+      case 'der':
+        return 'application/x-x509-ca-cert';
+      case 'gpx':
+        return 'application/gpx+xml';
+      case 'tsv':
+        return 'text/tab-separated-values';
       default:
         return 'application/octet-stream';
     }

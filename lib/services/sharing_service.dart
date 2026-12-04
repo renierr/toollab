@@ -31,7 +31,10 @@ class SharingService {
       final map = call.arguments as Map?;
       if (map != null) {
         final sharedFile = SharedFile.fromMap(map);
-        _sharedFileStreamController.add(sharedFile);
+        // onSharedFile listeners read [SharedFile.path]; a stream has none yet.
+        if (!sharedFile.needsCopy) {
+          _sharedFileStreamController.add(sharedFile);
+        }
         _sharedFilesStreamController.add(SharedData.single(sharedFile));
       }
     } else if (call.method == 'onSharedFiles') {
@@ -41,7 +44,9 @@ class SharingService {
             .map((item) => SharedFile.fromMap(item as Map))
             .toList();
         if (files.isNotEmpty) {
-          _sharedFileStreamController.add(files.first);
+          if (!files.first.needsCopy) {
+            _sharedFileStreamController.add(files.first);
+          }
           _sharedFilesStreamController.add(SharedData(files));
         }
       }
@@ -121,6 +126,24 @@ class SharingService {
       }
     }
     return SharedData(files, text: data.text);
+  }
+
+  /// Android: size and the first [headLength] bytes of a `content://` URI,
+  /// read without copying the file.
+  Future<(int?, Uint8List)> probe(String uri, {int headLength = 4096}) async {
+    try {
+      final result = await _channel.invokeMapMethod<String, Object?>('probe', {
+        'uri': uri,
+        'length': headLength,
+      });
+      return (
+        (result?['size'] as num?)?.toInt(),
+        result?['head'] as Uint8List? ?? Uint8List(0),
+      );
+    } catch (e) {
+      errorLog('[SharingService] Failed to probe $uri: $e');
+      return (null, Uint8List(0));
+    }
   }
 
   Future<SharedFile?> getInitialSharedFile() async {

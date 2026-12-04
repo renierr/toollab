@@ -33015,6 +33015,618 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get unsavedChangesKeepEditing;
+
+  /// No description provided for @toolNameFileHub.
+  ///
+  /// In en, this message translates to:
+  /// **'File Hub'**
+  String get toolNameFileHub;
+
+  /// No description provided for @toolDescFileHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Open any file: hands it to the right tool or shows it itself'**
+  String get toolDescFileHub;
+
+  /// No description provided for @fileHubTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Any file'**
+  String get fileHubTypeLabel;
+
+  /// No description provided for @fileHubDropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open files'**
+  String get fileHubDropTitle;
+
+  /// No description provided for @fileHubDropSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop, pick or share files here — mail, archives, calendars, contacts, certificates and more'**
+  String get fileHubDropSubtitle;
+
+  /// No description provided for @fileHubClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get fileHubClearAll;
+
+  /// No description provided for @fileHubSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'File Hub settings'**
+  String get fileHubSettings;
+
+  /// No description provided for @fileHubOpenWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with'**
+  String get fileHubOpenWith;
+
+  /// No description provided for @fileHubBuiltInViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in viewer'**
+  String get fileHubBuiltInViewer;
+
+  /// No description provided for @fileHubSetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Always open {mime} with this'**
+  String fileHubSetDefault(String mime);
+
+  /// No description provided for @fileHubClearDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove default'**
+  String get fileHubClearDefault;
+
+  /// No description provided for @fileHubShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get fileHubShare;
+
+  /// No description provided for @fileHubOpenExternally.
+  ///
+  /// In en, this message translates to:
+  /// **'Other app'**
+  String get fileHubOpenExternally;
+
+  /// No description provided for @fileHubSaveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save copy'**
+  String get fileHubSaveCopy;
+
+  /// No description provided for @fileHubRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get fileHubRemove;
+
+  /// No description provided for @fileHubCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get fileHubCopy;
+
+  /// No description provided for @fileHubCopyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read \"{name}\"'**
+  String fileHubCopyFailed(String name);
+
+  /// No description provided for @fileHubSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get fileHubSize;
+
+  /// No description provided for @fileHubDeclaredType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get fileHubDeclaredType;
+
+  /// No description provided for @fileHubDetectedType.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected from content'**
+  String get fileHubDetectedType;
+
+  /// No description provided for @fileHubFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken from'**
+  String get fileHubFrom;
+
+  /// No description provided for @fileHubSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get fileHubSource;
+
+  /// No description provided for @fileHubSourceStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Streamed, not copied'**
+  String get fileHubSourceStream;
+
+  /// No description provided for @fileHubSourceLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get fileHubSourceLocal;
+
+  /// No description provided for @fileHubMimeMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and content disagree: this looks like {mime}'**
+  String fileHubMimeMismatch(String mime);
+
+  /// No description provided for @fileHubComputeHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Compute SHA-256'**
+  String get fileHubComputeHash;
+
+  /// No description provided for @fileHubParseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this file: {error}'**
+  String fileHubParseFailed(String error);
+
+  /// No description provided for @fileHubViewerEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get fileHubViewerEmail;
+
+  /// No description provided for @fileHubViewerArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get fileHubViewerArchive;
+
+  /// No description provided for @fileHubViewerCalendar.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get fileHubViewerCalendar;
+
+  /// No description provided for @fileHubViewerContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get fileHubViewerContacts;
+
+  /// No description provided for @fileHubViewerCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get fileHubViewerCertificate;
+
+  /// No description provided for @fileHubViewerTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS track'**
+  String get fileHubViewerTrack;
+
+  /// No description provided for @fileHubViewerTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get fileHubViewerTable;
+
+  /// No description provided for @fileHubViewerJson.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON tree'**
+  String get fileHubViewerJson;
+
+  /// No description provided for @fileHubNoSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'(no subject)'**
+  String get fileHubNoSubject;
+
+  /// No description provided for @fileHubMailFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get fileHubMailFrom;
+
+  /// No description provided for @fileHubMailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get fileHubMailTo;
+
+  /// No description provided for @fileHubMailCc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cc'**
+  String get fileHubMailCc;
+
+  /// No description provided for @fileHubMailReplyTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to'**
+  String get fileHubMailReplyTo;
+
+  /// No description provided for @fileHubMailDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get fileHubMailDate;
+
+  /// No description provided for @fileHubMailHtml.
+  ///
+  /// In en, this message translates to:
+  /// **'Formatted'**
+  String get fileHubMailHtml;
+
+  /// No description provided for @fileHubMailText.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get fileHubMailText;
+
+  /// No description provided for @fileHubMailNoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This message has no text'**
+  String get fileHubMailNoBody;
+
+  /// No description provided for @fileHubMailHeaders.
+  ///
+  /// In en, this message translates to:
+  /// **'All headers'**
+  String get fileHubMailHeaders;
+
+  /// No description provided for @fileHubAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attachment} other{{count} attachments}}'**
+  String fileHubAttachments(int count);
+
+  /// No description provided for @fileHubRemoteImagesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote images are blocked'**
+  String get fileHubRemoteImagesBlocked;
+
+  /// No description provided for @fileHubLoadImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get fileHubLoadImages;
+
+  /// No description provided for @fileHubArchiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String fileHubArchiveCount(int count);
+
+  /// No description provided for @fileHubArchivePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive needs a password'**
+  String get fileHubArchivePassword;
+
+  /// No description provided for @fileHubDecompressed.
+  ///
+  /// In en, this message translates to:
+  /// **'Decompressed file'**
+  String get fileHubDecompressed;
+
+  /// No description provided for @fileHubExtractFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not extract \"{name}\"'**
+  String fileHubExtractFailed(String name);
+
+  /// No description provided for @fileHubFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get fileHubFilter;
+
+  /// No description provided for @fileHubCalendarEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No events in this calendar'**
+  String get fileHubCalendarEmpty;
+
+  /// No description provided for @fileHubCalendarInvitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation'**
+  String get fileHubCalendarInvitation;
+
+  /// No description provided for @fileHubCalendarCancellation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation'**
+  String get fileHubCalendarCancellation;
+
+  /// No description provided for @fileHubCalendarEventCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
+  String fileHubCalendarEventCount(int count);
+
+  /// No description provided for @fileHubCalendarWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get fileHubCalendarWhen;
+
+  /// No description provided for @fileHubCalendarWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get fileHubCalendarWhere;
+
+  /// No description provided for @fileHubCalendarOrganizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get fileHubCalendarOrganizer;
+
+  /// No description provided for @fileHubCalendarAttendees.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attendee} other{{count} attendees}}'**
+  String fileHubCalendarAttendees(int count);
+
+  /// No description provided for @fileHubCalendarRepeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats'**
+  String get fileHubCalendarRepeats;
+
+  /// No description provided for @fileHubCalendarStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get fileHubCalendarStatus;
+
+  /// No description provided for @fileHubCalendarDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get fileHubCalendarDescription;
+
+  /// No description provided for @fileHubContactsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts in this file'**
+  String get fileHubContactsEmpty;
+
+  /// No description provided for @fileHubContactsUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed'**
+  String get fileHubContactsUnnamed;
+
+  /// No description provided for @fileHubContactsPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get fileHubContactsPhone;
+
+  /// No description provided for @fileHubContactsEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get fileHubContactsEmail;
+
+  /// No description provided for @fileHubContactsAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get fileHubContactsAddress;
+
+  /// No description provided for @fileHubContactsBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get fileHubContactsBirthday;
+
+  /// No description provided for @fileHubContactsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get fileHubContactsNote;
+
+  /// No description provided for @fileHubCertValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get fileHubCertValid;
+
+  /// No description provided for @fileHubCertExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get fileHubCertExpired;
+
+  /// No description provided for @fileHubCertNotYetValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet valid'**
+  String get fileHubCertNotYetValid;
+
+  /// No description provided for @fileHubCertSelfSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Self-signed'**
+  String get fileHubCertSelfSigned;
+
+  /// No description provided for @fileHubCertSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get fileHubCertSubject;
+
+  /// No description provided for @fileHubCertIssuer.
+  ///
+  /// In en, this message translates to:
+  /// **'Issuer'**
+  String get fileHubCertIssuer;
+
+  /// No description provided for @fileHubCertValidity.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid'**
+  String get fileHubCertValidity;
+
+  /// No description provided for @fileHubCertAltNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Alternative names'**
+  String get fileHubCertAltNames;
+
+  /// No description provided for @fileHubCertKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Public key'**
+  String get fileHubCertKey;
+
+  /// No description provided for @fileHubCertSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature'**
+  String get fileHubCertSignature;
+
+  /// No description provided for @fileHubCertSerial.
+  ///
+  /// In en, this message translates to:
+  /// **'Serial number'**
+  String get fileHubCertSerial;
+
+  /// No description provided for @fileHubCertBlockHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, not displayed'**
+  String fileHubCertBlockHidden(String size);
+
+  /// No description provided for @fileHubTrackEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No track or waypoint in this file'**
+  String get fileHubTrackEmpty;
+
+  /// No description provided for @fileHubTrackDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get fileHubTrackDistance;
+
+  /// No description provided for @fileHubTrackDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get fileHubTrackDuration;
+
+  /// No description provided for @fileHubTrackSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg. speed'**
+  String get fileHubTrackSpeed;
+
+  /// No description provided for @fileHubTrackElevation.
+  ///
+  /// In en, this message translates to:
+  /// **'Climb / descent'**
+  String get fileHubTrackElevation;
+
+  /// No description provided for @fileHubTrackPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Points'**
+  String get fileHubTrackPoints;
+
+  /// No description provided for @fileHubTableEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This table is empty'**
+  String get fileHubTableEmpty;
+
+  /// No description provided for @fileHubTableHeaderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'First row is header'**
+  String get fileHubTableHeaderRow;
+
+  /// No description provided for @fileHubTableSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{rows} rows · {columns} columns · separator {delimiter}'**
+  String fileHubTableSummary(int rows, int columns, String delimiter);
+
+  /// No description provided for @fileHubJsonExpandAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get fileHubJsonExpandAll;
+
+  /// No description provided for @fileHubJsonCollapseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get fileHubJsonCollapseAll;
+
+  /// No description provided for @fileHubSettingsOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get fileHubSettingsOpening;
+
+  /// No description provided for @fileHubSettingsAutoOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with the default right away'**
+  String get fileHubSettingsAutoOpen;
+
+  /// No description provided for @fileHubSettingsAutoOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A single file with a starred default skips the hub page'**
+  String get fileHubSettingsAutoOpenHint;
+
+  /// No description provided for @fileHubSettingsRemoteImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Load remote images in emails'**
+  String get fileHubSettingsRemoteImages;
+
+  /// No description provided for @fileHubSettingsRemoteImagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off keeps senders from seeing when you open a mail'**
+  String get fileHubSettingsRemoteImagesHint;
+
+  /// No description provided for @fileHubSettingsDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults by type'**
+  String get fileHubSettingsDefaults;
+
+  /// No description provided for @fileHubSettingsDefaultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set with the star next to a handler'**
+  String get fileHubSettingsDefaultsHint;
+
+  /// No description provided for @fileHubSettingsNoDefaults.
+  ///
+  /// In en, this message translates to:
+  /// **'No defaults yet'**
+  String get fileHubSettingsNoDefaults;
 }
 
 class _AppLocalizationsDelegate

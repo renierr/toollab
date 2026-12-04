@@ -35,6 +35,7 @@ import 'package:tool_lab/tools/treadmill_control/config.dart';
 import 'package:tool_lab/tools/sound_finder/config.dart';
 import 'package:tool_lab/tools/compass/config.dart';
 import 'package:tool_lab/tools/file_manager/config.dart';
+import 'package:tool_lab/tools/file_hub/config.dart';
 import 'package:tool_lab/tools/health_dashboard/config.dart';
 import 'package:tool_lab/tools/sqlite_viewer/config.dart';
 import 'package:tool_lab/tools/text_editor/config.dart';
@@ -116,6 +117,7 @@ class ToolRegistry {
     TreadmillControlTool.config,
     HealthDashboardTool.config,
     FileManagerTool.config,
+    FileHubTool.config,
     TextEditorTool.config,
     RicochetTool.config,
     Twenty48Tool.config,

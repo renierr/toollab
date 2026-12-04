@@ -18967,4 +18967,362 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get unsavedChangesKeepEditing => 'Weiter bearbeiten';
+
+  @override
+  String get toolNameFileHub => 'File Hub';
+
+  @override
+  String get toolDescFileHub =>
+      'Jede Datei öffnen: reicht sie an das passende Tool weiter oder zeigt sie selbst an';
+
+  @override
+  String get fileHubTypeLabel => 'Beliebige Datei';
+
+  @override
+  String get fileHubDropTitle => 'Dateien öffnen';
+
+  @override
+  String get fileHubDropSubtitle =>
+      'Dateien hier ablegen, auswählen oder teilen – Mails, Archive, Kalender, Kontakte, Zertifikate und mehr';
+
+  @override
+  String get fileHubClearAll => 'Alle entfernen';
+
+  @override
+  String get fileHubSettings => 'File-Hub-Einstellungen';
+
+  @override
+  String get fileHubOpenWith => 'Öffnen mit';
+
+  @override
+  String get fileHubBuiltInViewer => 'Eingebaute Ansicht';
+
+  @override
+  String fileHubSetDefault(String mime) {
+    return '$mime immer hiermit öffnen';
+  }
+
+  @override
+  String get fileHubClearDefault => 'Standard entfernen';
+
+  @override
+  String get fileHubShare => 'Teilen';
+
+  @override
+  String get fileHubOpenExternally => 'Andere App';
+
+  @override
+  String get fileHubSaveCopy => 'Kopie speichern';
+
+  @override
+  String get fileHubRemove => 'Entfernen';
+
+  @override
+  String get fileHubCopy => 'Kopieren';
+
+  @override
+  String fileHubCopyFailed(String name) {
+    return '„$name“ konnte nicht gelesen werden';
+  }
+
+  @override
+  String get fileHubSize => 'Größe';
+
+  @override
+  String get fileHubDeclaredType => 'Typ';
+
+  @override
+  String get fileHubDetectedType => 'Am Inhalt erkannt';
+
+  @override
+  String get fileHubFrom => 'Entnommen aus';
+
+  @override
+  String get fileHubSource => 'Quelle';
+
+  @override
+  String get fileHubSourceStream => 'Gestreamt, nicht kopiert';
+
+  @override
+  String get fileHubSourceLocal => 'Lokale Datei';
+
+  @override
+  String fileHubMimeMismatch(String mime) {
+    return 'Name und Inhalt passen nicht zusammen: sieht aus wie $mime';
+  }
+
+  @override
+  String get fileHubComputeHash => 'SHA-256 berechnen';
+
+  @override
+  String fileHubParseFailed(String error) {
+    return 'Datei konnte nicht gelesen werden: $error';
+  }
+
+  @override
+  String get fileHubViewerEmail => 'E-Mail';
+
+  @override
+  String get fileHubViewerArchive => 'Archiv';
+
+  @override
+  String get fileHubViewerCalendar => 'Kalender';
+
+  @override
+  String get fileHubViewerContacts => 'Kontakte';
+
+  @override
+  String get fileHubViewerCertificate => 'Zertifikat';
+
+  @override
+  String get fileHubViewerTrack => 'GPS-Strecke';
+
+  @override
+  String get fileHubViewerTable => 'Tabelle';
+
+  @override
+  String get fileHubViewerJson => 'JSON-Baum';
+
+  @override
+  String get fileHubNoSubject => '(kein Betreff)';
+
+  @override
+  String get fileHubMailFrom => 'Von';
+
+  @override
+  String get fileHubMailTo => 'An';
+
+  @override
+  String get fileHubMailCc => 'Cc';
+
+  @override
+  String get fileHubMailReplyTo => 'Antwort an';
+
+  @override
+  String get fileHubMailDate => 'Datum';
+
+  @override
+  String get fileHubMailHtml => 'Formatiert';
+
+  @override
+  String get fileHubMailText => 'Nur Text';
+
+  @override
+  String get fileHubMailNoBody => 'Diese Nachricht enthält keinen Text';
+
+  @override
+  String get fileHubMailHeaders => 'Alle Kopfzeilen';
+
+  @override
+  String fileHubAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Anhänge',
+      one: '1 Anhang',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubRemoteImagesBlocked => 'Externe Bilder sind blockiert';
+
+  @override
+  String get fileHubLoadImages => 'Laden';
+
+  @override
+  String fileHubArchiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Dateien',
+      one: '1 Datei',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubArchivePassword => 'Dieses Archiv braucht ein Passwort';
+
+  @override
+  String get fileHubDecompressed => 'Entpackte Datei';
+
+  @override
+  String fileHubExtractFailed(String name) {
+    return '„$name“ konnte nicht entpackt werden';
+  }
+
+  @override
+  String get fileHubFilter => 'Filtern';
+
+  @override
+  String get fileHubCalendarEmpty => 'Keine Termine in diesem Kalender';
+
+  @override
+  String get fileHubCalendarInvitation => 'Einladung';
+
+  @override
+  String get fileHubCalendarCancellation => 'Absage';
+
+  @override
+  String fileHubCalendarEventCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge',
+      one: '1 Eintrag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubCalendarWhen => 'Wann';
+
+  @override
+  String get fileHubCalendarWhere => 'Wo';
+
+  @override
+  String get fileHubCalendarOrganizer => 'Organisator';
+
+  @override
+  String fileHubCalendarAttendees(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Teilnehmer',
+      one: '1 Teilnehmer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileHubCalendarRepeats => 'Wiederholung';
+
+  @override
+  String get fileHubCalendarStatus => 'Status';
+
+  @override
+  String get fileHubCalendarDescription => 'Beschreibung';
+
+  @override
+  String get fileHubContactsEmpty => 'Keine Kontakte in dieser Datei';
+
+  @override
+  String get fileHubContactsUnnamed => 'Ohne Namen';
+
+  @override
+  String get fileHubContactsPhone => 'Telefon';
+
+  @override
+  String get fileHubContactsEmail => 'E-Mail';
+
+  @override
+  String get fileHubContactsAddress => 'Adresse';
+
+  @override
+  String get fileHubContactsBirthday => 'Geburtstag';
+
+  @override
+  String get fileHubContactsNote => 'Notiz';
+
+  @override
+  String get fileHubCertValid => 'Gültig';
+
+  @override
+  String get fileHubCertExpired => 'Abgelaufen';
+
+  @override
+  String get fileHubCertNotYetValid => 'Noch nicht gültig';
+
+  @override
+  String get fileHubCertSelfSigned => 'Selbstsigniert';
+
+  @override
+  String get fileHubCertSubject => 'Inhaber';
+
+  @override
+  String get fileHubCertIssuer => 'Aussteller';
+
+  @override
+  String get fileHubCertValidity => 'Gültig';
+
+  @override
+  String get fileHubCertAltNames => 'Alternative Namen';
+
+  @override
+  String get fileHubCertKey => 'Öffentlicher Schlüssel';
+
+  @override
+  String get fileHubCertSignature => 'Signatur';
+
+  @override
+  String get fileHubCertSerial => 'Seriennummer';
+
+  @override
+  String fileHubCertBlockHidden(String size) {
+    return '$size, wird nicht angezeigt';
+  }
+
+  @override
+  String get fileHubTrackEmpty =>
+      'Keine Strecke und kein Wegpunkt in dieser Datei';
+
+  @override
+  String get fileHubTrackDistance => 'Distanz';
+
+  @override
+  String get fileHubTrackDuration => 'Dauer';
+
+  @override
+  String get fileHubTrackSpeed => 'Ø Tempo';
+
+  @override
+  String get fileHubTrackElevation => 'Auf- / Abstieg';
+
+  @override
+  String get fileHubTrackPoints => 'Punkte';
+
+  @override
+  String get fileHubTableEmpty => 'Diese Tabelle ist leer';
+
+  @override
+  String get fileHubTableHeaderRow => 'Erste Zeile ist Kopfzeile';
+
+  @override
+  String fileHubTableSummary(int rows, int columns, String delimiter) {
+    return '$rows Zeilen · $columns Spalten · Trenner $delimiter';
+  }
+
+  @override
+  String get fileHubJsonExpandAll => 'Alles aufklappen';
+
+  @override
+  String get fileHubJsonCollapseAll => 'Alles zuklappen';
+
+  @override
+  String get fileHubSettingsOpening => 'Öffnen';
+
+  @override
+  String get fileHubSettingsAutoOpen => 'Mit dem Standard sofort öffnen';
+
+  @override
+  String get fileHubSettingsAutoOpenHint =>
+      'Eine einzelne Datei mit markiertem Standard überspringt die Hub-Seite';
+
+  @override
+  String get fileHubSettingsRemoteImages => 'Externe Bilder in E-Mails laden';
+
+  @override
+  String get fileHubSettingsRemoteImagesHint =>
+      'Aus verhindert, dass Absender sehen, wann du eine Mail öffnest';
+
+  @override
+  String get fileHubSettingsDefaults => 'Standards nach Typ';
+
+  @override
+  String get fileHubSettingsDefaultsHint =>
+      'Mit dem Stern neben einer Option festlegen';
+
+  @override
+  String get fileHubSettingsNoDefaults => 'Noch keine Standards';
 }

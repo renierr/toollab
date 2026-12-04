@@ -54,12 +54,17 @@ class SharedFile {
   /// empty until [SharingService.materialize] copies it.
   final String? contentUri;
 
+  /// Route of the tool whose own activity received the share; that tool gets
+  /// the file instead of the tool chooser.
+  final String? targetRoute;
+
   SharedFile({
     required this.path,
     required this.name,
     required String mimeType,
     this.origin,
     this.contentUri,
+    this.targetRoute,
   }) : mimeType = _resolveMimeType(path, name, mimeType);
 
   static String _resolveMimeType(String path, String name, String mimeType) {
@@ -83,6 +88,7 @@ class SharedFile {
           ? SharedFileOrigin.fromMap(map['origin'])
           : null,
       contentUri: map['contentUri'] as String?,
+      targetRoute: map['targetRoute'] as String?,
     );
   }
 
@@ -92,6 +98,7 @@ class SharedFile {
     'mimeType': mimeType,
     if (origin != null) 'origin': origin!.toMap(),
     if (contentUri != null) 'contentUri': contentUri,
+    if (targetRoute != null) 'targetRoute': targetRoute,
   };
 
   bool get needsCopy => path.isEmpty && contentUri != null;
