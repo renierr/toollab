@@ -25,6 +25,7 @@ class NotesTool {
       accept: ['text/markdown', 'text/plain'],
     ),
     fileExtensions: ['md', 'txt', 'markdown'],
+    readsDescriptorPaths: true,
     createPage: (sd) => NotesPage(sharedFile: sd?.firstFile),
     syncDelegateFactory: NotesSyncDelegate.new,
     onClose: (context) => context.read<NotesState>().release(),

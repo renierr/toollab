@@ -20,6 +20,7 @@ class HexEditorTool {
     nameL10n: (l10n) => l10n.toolNameHexEditor,
     descriptionL10n: (l10n) => l10n.toolDescHexEditor,
     shareTarget: const ShareTargetConfig(accept: ['*/*']),
+    readsDescriptorPaths: true,
     createPage: (sd) => HexEditorPage(sharedFile: sd?.firstFile),
     stateProviders: () => [
       ChangeNotifierProvider<HexEditorState>(create: (_) => HexEditorState()),

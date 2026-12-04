@@ -23,6 +23,7 @@ class SketchBoardTool {
     descriptionL10n: (l10n) => l10n.toolDescSketchBoard,
     fileExtensions: ['png'],
     shareTarget: const ShareTargetConfig(accept: ['image/*']),
+    readsDescriptorPaths: true,
     createPage: (sd) => SketchBoardPage(sharedFile: sd?.firstFile),
     syncDelegateFactory: SketchBoardSyncDelegate.new,
     stateProviders: () => [

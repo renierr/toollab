@@ -379,6 +379,8 @@ void main() {
   ) async {
     final tmp = Directory.systemTemp.createTempSync('fast_drop_test');
     addTearDown(() => tmp.deleteSync(recursive: true));
+    // Runs first: releases the session lock Windows would refuse to delete.
+    addTearDown(TempFileManager.cleanSession);
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

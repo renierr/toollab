@@ -17,12 +17,14 @@ import '../file_hub_file_icon.dart';
 import 'hub_viewer_message.dart';
 
 class HubArchiveViewer extends StatefulWidget {
+  final int entryId;
   final String path;
   final String name;
   final String mimeType;
 
   const HubArchiveViewer({
     super.key,
+    required this.entryId,
     required this.path,
     required this.name,
     required this.mimeType,
@@ -34,6 +36,7 @@ class HubArchiveViewer extends StatefulWidget {
 
 class _HubArchiveViewerState extends State<HubArchiveViewer> {
   ArchiveListing? _listing;
+  HubTempPath? _workDir;
   Object? _error;
   String? _password;
   String _filter = '';
@@ -49,22 +52,24 @@ class _HubArchiveViewerState extends State<HubArchiveViewer> {
     final kind = ArchiveReader.kindFor(widget.name, widget.mimeType);
     if (kind == null) return;
     final state = context.read<FileHubState>();
+    final owner = state.byId(widget.entryId);
+    if (owner == null) return;
     setState(() => _error = null);
     try {
-      final workDir = await state.reserveWorkDir();
+      final workDir = await state.reserveWorkDir(owner);
       final listing = await ArchiveReader.list(
         path: widget.path,
         name: widget.name,
         kind: kind,
-        workDir: workDir,
+        workDir: workDir.path,
         password: _password,
       );
-      if (listing.containerPath != widget.path) {
-        await state.trackTemp(listing.containerPath);
+      if (mounted) {
+        setState(() {
+          _listing = listing;
+          _workDir = workDir;
+        });
       }
-      final single = listing.singleFilePath;
-      if (single != null) await state.trackTemp(single);
-      if (mounted) setState(() => _listing = listing);
     } on ArchivePasswordRequired {
       if (!mounted) return;
       final password = await showDialog<String>(
@@ -87,6 +92,13 @@ class _HubArchiveViewerState extends State<HubArchiveViewer> {
     final listing = _listing;
     if (listing == null || _extracting) return;
     final state = context.read<FileHubState>();
+    final owner = state.byId(widget.entryId);
+    if (owner == null) return;
+    final extracted = state.childOf(owner, entry.baseName, entry.size);
+    if (extracted != null) {
+      await FileHubOpener.openDefaultOrDetails(context, extracted);
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context);
     setState(() => _extracting = true);
@@ -96,13 +108,14 @@ class _HubArchiveViewerState extends State<HubArchiveViewer> {
         path: listing.containerPath,
         kind: listing.kind,
         entryName: entry.name,
-        targetPath: target,
+        targetPath: target.path,
         password: _password,
       );
       final added = await state.addLocalFile(
-        target,
+        target.path,
         entry.baseName,
-        parentName: widget.name,
+        parent: owner,
+        ownedDir: target.dir,
       );
       if (!mounted) return;
       await FileHubOpener.openDefaultOrDetails(context, added);
@@ -118,8 +131,18 @@ class _HubArchiveViewerState extends State<HubArchiveViewer> {
 
   Future<void> _openSingle(String path) async {
     final state = context.read<FileHubState>();
+    final owner = state.byId(widget.entryId);
+    final workDir = _workDir;
+    if (owner == null || workDir == null) return;
     final name = path.split(RegExp(r'[\\/]')).last;
-    final added = await state.addLocalFile(path, name, parentName: widget.name);
+    final added =
+        state.childOf(owner, name, null) ??
+        await state.addLocalFile(
+          path,
+          name,
+          parent: owner,
+          ownedDir: workDir.dir,
+        );
     if (!mounted) return;
     await FileHubOpener.openDefaultOrDetails(context, added);
   }

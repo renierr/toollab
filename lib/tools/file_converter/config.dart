@@ -22,6 +22,7 @@ class FileConverterTool {
     descriptionL10n: (l10n) => l10n.toolDescFileConverter,
     fileExtensions: DocFormat.allExtensions,
     shareTarget: const ShareTargetConfig(accept: ['*/*']),
+    readsDescriptorPaths: true,
     createPage: (sd) => FileConverterPage(sharedFile: sd?.firstFile),
     stateProviders: () => [
       ChangeNotifierProvider<FileConverterState>(

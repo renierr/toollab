@@ -2,25 +2,41 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:tool_lab/core/shared_file.dart';
+import 'package:tool_lab/services/sharing_service.dart';
 
 /// One file in the hub. Mutated only by `FileHubState`.
 class HubEntry {
   final int id;
   final SharedFile source;
 
-  /// Name of the container (mail, archive) this file was taken from.
+  /// Container (mail, archive) this file was taken from.
   final String? parentName;
+  final int? parentId;
 
   int? size;
   Uint8List head = Uint8List(0);
   String? sniffedMime;
   bool probed = false;
+
+  /// A real file: the original, or a copy of a stream.
   String? localPath;
+
+  /// Android: an open descriptor onto the stream, read without a copy.
+  SharedDescriptor? descriptor;
+
+  /// Session temp dirs holding this entry's copies; deleted with the entry
+  /// unless another entry still uses them.
+  final Set<String> tempDirs = {};
+
   String? sha256;
   bool busy = false;
 
-  HubEntry({required this.id, required this.source, this.parentName})
-    : localPath = source.needsCopy ? null : source.path;
+  HubEntry({
+    required this.id,
+    required this.source,
+    this.parentName,
+    this.parentId,
+  }) : localPath = source.needsCopy ? null : source.path;
 
   String get name => source.name;
 
@@ -102,11 +118,13 @@ class HubEntry {
         origin: source.origin,
       );
     }
-    return SharedFile(
-      path: path ?? source.path,
-      name: name,
-      mimeType: effectiveMime,
-      origin: source.origin,
-    );
+    return withPath(path ?? source.path);
   }
+
+  SharedFile withPath(String path) => SharedFile(
+    path: path,
+    name: name,
+    mimeType: effectiveMime,
+    origin: source.origin,
+  );
 }

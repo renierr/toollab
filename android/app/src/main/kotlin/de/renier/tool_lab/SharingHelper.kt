@@ -5,7 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.system.Os
+import android.system.OsConstants
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -103,8 +106,35 @@ object SharingHelper {
             if (it.moveToFirst()) it.getString(0) else null
         }
 
-    private fun copyToCache(context: Context, uri: Uri, name: String): String {
-        val cacheDir = File(context.cacheDir, "shared_files")
+    /**
+     * A readable, seekable path for [uri] without copying it, or null when the
+     * provider hands out a pipe. The caller closes the fd via "closeDescriptor".
+     */
+    private fun openDescriptor(context: Context, uri: Uri): Map<String, Any>? {
+        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
+        val regular = try {
+            OsConstants.S_ISREG(Os.fstat(pfd.fileDescriptor).st_mode)
+        } catch (_: Exception) {
+            false
+        }
+        if (!regular) {
+            pfd.close()
+            return null
+        }
+        val fd = pfd.detachFd()
+        return mapOf("fd" to fd, "path" to "/proc/self/fd/$fd")
+    }
+
+    private fun pruneOldCopies(dir: File) {
+        val cutoff = System.currentTimeMillis() - SHARED_COPY_MAX_AGE_MS
+        dir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
+    }
+
+    private const val SHARED_COPY_MAX_AGE_MS = 24L * 60 * 60 * 1000
+
+    // Without targetDir the copy outlives Dart's temp sessions, so old ones are pruned here.
+    private fun copyToCache(context: Context, uri: Uri, name: String, targetDir: String? = null): String {
+        val cacheDir = targetDir?.let(::File) ?: File(context.cacheDir, "shared_files").also(::pruneOldCopies)
         if (!cacheDir.exists()) cacheDir.mkdirs()
         val cleanName = name.replace("[^a-zA-Z0-9._-]".toRegex(), "_")
         var tempFile = File(cacheDir, cleanName)
@@ -134,6 +164,7 @@ object SharingHelper {
                     "materialize" -> {
                         val uri = call.argument<String>("uri")
                         val name = call.argument<String>("name") ?: "shared_file"
+                        val targetDir = call.argument<String>("targetDir")
                         if (uri == null) {
                             result.error("INVALID_ARGS", "uri required", null)
                             return@setMethodCallHandler
@@ -141,12 +172,38 @@ object SharingHelper {
                         val main = Handler(Looper.getMainLooper())
                         Thread {
                             try {
-                                val path = copyToCache(appContext, Uri.parse(uri), name)
+                                val path = copyToCache(appContext, Uri.parse(uri), name, targetDir)
                                 main.post { result.success(path) }
                             } catch (e: Exception) {
                                 main.post { result.error("COPY_FAILED", e.message, null) }
                             }
                         }.start()
+                    }
+                    "openDescriptor" -> {
+                        val uri = call.argument<String>("uri")
+                        if (uri == null) {
+                            result.error("INVALID_ARGS", "uri required", null)
+                            return@setMethodCallHandler
+                        }
+                        // Cloud providers may download before handing out the fd.
+                        val main = Handler(Looper.getMainLooper())
+                        Thread {
+                            try {
+                                val opened = openDescriptor(appContext, Uri.parse(uri))
+                                main.post { result.success(opened) }
+                            } catch (e: Exception) {
+                                main.post { result.error("OPEN_FAILED", e.message, null) }
+                            }
+                        }.start()
+                    }
+                    "closeDescriptor" -> {
+                        call.argument<Int>("fd")?.let { fd ->
+                            try {
+                                ParcelFileDescriptor.adoptFd(fd).close()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        result.success(true)
                     }
                     "probe" -> {
                         val uri = call.argument<String>("uri")

@@ -21,6 +21,7 @@ class StringTransformerTool {
     nameL10n: (l10n) => l10n.toolNameStringTransformer,
     descriptionL10n: (l10n) => l10n.toolDescStringTransformer,
     shareTarget: const ShareTargetConfig(accept: ['text/*']),
+    readsDescriptorPaths: true,
     createPage: (sharedData) => StringTransformerPage(sharedData: sharedData),
     stateProviders: () => [
       ChangeNotifierProvider<StringTransformerState>(

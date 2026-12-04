@@ -33178,6 +33178,12 @@ abstract class AppLocalizations {
   /// **'Could not read this file: {error}'**
   String fileHubParseFailed(String error);
 
+  /// No description provided for @fileHubTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Too large for the built-in viewer ({size}). Open it with another tool.'**
+  String fileHubTooLarge(String size);
+
   /// No description provided for @fileHubViewerEmail.
   ///
   /// In en, this message translates to:

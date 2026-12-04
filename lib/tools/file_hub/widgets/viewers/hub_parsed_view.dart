@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/helpers/debug_log.dart';
+import 'package:tool_lab/helpers/format_helper.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 
 import 'hub_viewer_message.dart';
@@ -11,6 +12,9 @@ import 'hub_viewer_message.dart';
 /// Reads [path] and runs [parse] off the UI isolate. [parse] must be a
 /// top-level or static function.
 class HubParsedView<T> extends StatefulWidget {
+  /// These viewers hold the whole file and its parsed form in memory.
+  static const int maxBytes = 64 * 1024 * 1024;
+
   final String path;
   final T Function(Uint8List bytes) parse;
   final Widget Function(BuildContext context, T value) builder;
@@ -27,11 +31,12 @@ class HubParsedView<T> extends StatefulWidget {
 }
 
 class _HubParsedViewState<T> extends State<HubParsedView<T>> {
-  late final Future<T> _future = _load();
+  late final Future<T> _future = _load(widget.path, widget.parse);
 
-  Future<T> _load() {
-    final path = widget.path;
-    final parse = widget.parse;
+  // Static, so the isolate closure does not capture this State and its tree.
+  static Future<T> _load<T>(String path, T Function(Uint8List) parse) async {
+    final size = await File(path).length();
+    if (size > HubParsedView.maxBytes) throw HubFileTooLarge(size);
     return Isolate.run(() async => parse(await File(path).readAsBytes()));
   }
 
@@ -40,15 +45,19 @@ class _HubParsedViewState<T> extends State<HubParsedView<T>> {
     return FutureBuilder<T>(
       future: _future,
       builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          errorLog(
-            '[FileHub] Failed to read ${widget.path}: ${snapshot.error}',
+        final l10n = AppLocalizations.of(context);
+        final error = snapshot.error;
+        if (error is HubFileTooLarge) {
+          return HubViewerMessage(
+            icon: Icons.data_usage,
+            message: l10n.fileHubTooLarge(FormatHelper.fileSize(error.size)),
           );
+        }
+        if (error != null) {
+          errorLog('[FileHub] Failed to read ${widget.path}: $error');
           return HubViewerMessage(
             icon: Icons.error_outline,
-            message: AppLocalizations.of(
-              context,
-            ).fileHubParseFailed('${snapshot.error}'),
+            message: l10n.fileHubParseFailed('$error'),
           );
         }
         if (!snapshot.hasData) {
@@ -58,4 +67,10 @@ class _HubParsedViewState<T> extends State<HubParsedView<T>> {
       },
     );
   }
+}
+
+class HubFileTooLarge implements Exception {
+  final int size;
+
+  const HubFileTooLarge(this.size);
 }

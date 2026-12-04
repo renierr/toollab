@@ -67,6 +67,7 @@ class CodeHighlightTool {
       'sh',
       'bash',
     ],
+    readsDescriptorPaths: true,
     createPage: (sd) => CodeHighlightToolPage(sharedFile: sd?.firstFile),
   );
 }

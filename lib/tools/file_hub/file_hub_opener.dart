@@ -31,17 +31,20 @@ class FileHubOpener {
         if (tool.acceptsContentUris) {
           file = entry.toSharedFile(streamable: true);
         } else {
-          if (await state.localPath(entry) == null) {
+          final path = tool.readsDescriptorPaths
+              ? await state.readablePath(entry)
+              : await state.localPath(entry);
+          if (path == null) {
             messenger.showSnackBar(
               SnackBar(content: Text(l10n.fileHubCopyFailed(entry.name))),
             );
             return;
           }
-          file = entry.toSharedFile(streamable: false);
+          file = entry.withPath(path);
         }
         await router.push(tool.route, extra: SharedData.single(file));
       case HubViewerHandler(:final kind):
-        final path = await state.localPath(entry);
+        final path = await state.readablePath(entry);
         if (path == null) {
           messenger.showSnackBar(
             SnackBar(content: Text(l10n.fileHubCopyFailed(entry.name))),

@@ -74,6 +74,11 @@ class ToolModel {
   /// without a local copy.
   final bool acceptsContentUris;
 
+  /// Reads the shared file only through its [SharedFile.path] (never writes
+  /// to it, takes the name from [SharedFile.name]), so an Android descriptor
+  /// path (`/proc/self/fd/N`) can stand in for a copy.
+  final bool readsDescriptorPaths;
+
   ToolModel({
     required this.id,
     required this.name,
@@ -93,6 +98,7 @@ class ToolModel {
     this.descriptionL10n,
     this.androidProcessIsolated = false,
     this.acceptsContentUris = false,
+    this.readsDescriptorPaths = false,
     Widget Function(SharedData? sharedData)? createPage,
   }) : createPage = createPage ?? ((_) => const SizedBox.shrink());
 

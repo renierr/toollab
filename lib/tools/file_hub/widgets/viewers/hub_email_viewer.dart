@@ -21,10 +21,10 @@ import 'hub_parsed_view.dart';
 EmlMessage _parse(Uint8List bytes) => EmlParser.parse(bytes);
 
 class HubEmailViewer extends StatelessWidget {
+  final int entryId;
   final String path;
-  final String name;
 
-  const HubEmailViewer({super.key, required this.path, required this.name});
+  const HubEmailViewer({super.key, required this.entryId, required this.path});
 
   @override
   Widget build(BuildContext context) {
@@ -32,16 +32,16 @@ class HubEmailViewer extends StatelessWidget {
       path: path,
       parse: _parse,
       builder: (context, message) =>
-          _EmailContent(message: message, fileName: name),
+          _EmailContent(message: message, entryId: entryId),
     );
   }
 }
 
 class _EmailContent extends StatefulWidget {
   final EmlMessage message;
-  final String fileName;
+  final int entryId;
 
-  const _EmailContent({required this.message, required this.fileName});
+  const _EmailContent({required this.message, required this.entryId});
 
   @override
   State<_EmailContent> createState() => _EmailContentState();
@@ -123,7 +123,7 @@ class _EmailContentState extends State<_EmailContent> {
               style: theme.textTheme.titleSmall,
             ),
             for (final attachment in message.attachments)
-              _AttachmentTile(attachment: attachment, parent: widget.fileName),
+              _AttachmentTile(attachment: attachment, parentId: widget.entryId),
           ],
           const Divider(height: 32),
           if (html != null && text != null)
@@ -196,15 +196,18 @@ class _EmailContentState extends State<_EmailContent> {
 
 class _AttachmentTile extends StatelessWidget {
   final EmlAttachment attachment;
-  final String parent;
+  final int parentId;
 
-  const _AttachmentTile({required this.attachment, required this.parent});
+  const _AttachmentTile({required this.attachment, required this.parentId});
 
   Future<void> _open(BuildContext context) async {
-    final entry = await context.read<FileHubState>().addBytes(
+    final state = context.read<FileHubState>();
+    final parent = state.byId(parentId);
+    if (parent == null) return;
+    final entry = await state.addBytes(
       attachment.name,
       attachment.bytes,
-      parentName: parent,
+      parent: parent,
       mimeType: attachment.mimeType,
     );
     if (!context.mounted) return;

@@ -38,8 +38,9 @@ class FileHubViewerPage extends StatelessWidget {
       appBar: AppBar(title: Text(name)),
       body: SafeArea(
         child: switch (kind) {
-          HubViewerKind.email => HubEmailViewer(path: path, name: name),
+          HubViewerKind.email => HubEmailViewer(entryId: entryId, path: path),
           HubViewerKind.archive => HubArchiveViewer(
+            entryId: entryId,
             path: path,
             name: name,
             mimeType: mime,

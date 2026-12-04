@@ -132,21 +132,23 @@ class _EntryActions extends StatelessWidget {
 
   const _EntryActions({required this.entry, required this.popOnRemove});
 
-  Future<String?> _path(BuildContext context) =>
-      context.read<FileHubState>().localPath(entry);
-
+  // Sharing needs a real file the share sheet can hand on.
   Future<void> _share(BuildContext context) async {
-    final path = await _path(context);
+    final path = await context.read<FileHubState>().localPath(entry);
     if (path != null) await FileSaveHelper.shareFile(path, entry.effectiveMime);
   }
 
+  // A content URI is passed on as is; the other app reads the original.
   Future<void> _openExternally(BuildContext context) async {
-    final path = await _path(context);
+    final path =
+        entry.localPath ??
+        entry.source.contentUri ??
+        await context.read<FileHubState>().localPath(entry);
     if (path != null) await FileSaveHelper.openFile(path, entry.effectiveMime);
   }
 
   Future<void> _save(BuildContext context) async {
-    final path = await _path(context);
+    final path = await context.read<FileHubState>().readablePath(entry);
     if (path == null || !context.mounted) return;
     await FileSaveHelper.saveFileFromPath(
       context: context,
@@ -180,7 +182,7 @@ class _EntryActions extends StatelessWidget {
         ),
         OutlinedButton.icon(
           onPressed: () {
-            context.read<FileHubState>().remove(entry);
+            unawaited(context.read<FileHubState>().remove(entry));
             if (popOnRemove) Navigator.of(context).maybePop();
           },
           icon: const Icon(Icons.remove_circle_outline),

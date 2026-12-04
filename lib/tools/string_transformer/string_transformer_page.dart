@@ -42,7 +42,7 @@ class _StringTransformerPageState extends State<StringTransformerPage>
       }
     });
 
-    final sharingSub = SharingService.instance.onSharedData.listen((data) {
+    final sharingSub = SharingService.instance.onLocalSharedData.listen((data) {
       _state.loadSharedData(data);
     });
     onDispose(sharingSub.cancel);

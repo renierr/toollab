@@ -33,6 +33,7 @@ class DepotTool {
     androidProcessIsolated: true,
     fileExtensions: const ['pdf'],
     shareTarget: const ShareTargetConfig(accept: ['application/pdf']),
+    readsDescriptorPaths: true,
     createPage: (sd) => DepotPage(sharedFile: sd?.firstFile),
     syncDelegateFactory: DepotWishlistSyncDelegate.new,
     stateProviders: () => [

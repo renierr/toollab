@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -12,6 +13,9 @@ import 'package:tool_lab/services/sharing_service.dart';
 import 'config.dart';
 import 'hub_entry.dart';
 
+/// A temp file or dir: [dir] relative to the session, [path] absolute.
+typedef HubTempPath = ({String dir, String path});
+
 class FileHubState extends ChangeNotifier {
   static const int _headLength = 4096;
   static const String _defaultPrefix = 'default:';
@@ -19,7 +23,7 @@ class FileHubState extends ChangeNotifier {
   static const String _remoteImagesKey = 'remote_images';
 
   final List<HubEntry> _entries = [];
-  TempFileScope _scope = TempFileManager.createScope();
+  final TempFileScope _scope = TempFileManager.createScope();
   int _nextId = 1;
   int? _selectedId;
 
@@ -114,7 +118,8 @@ class FileHubState extends ChangeNotifier {
   /// instead of added twice.
   Future<List<HubEntry>> addFiles(
     List<SharedFile> files, {
-    String? parentName,
+    HubEntry? parent,
+    String? ownedDir,
   }) async {
     final added = <HubEntry>[];
     for (final file in files) {
@@ -129,8 +134,10 @@ class FileHubState extends ChangeNotifier {
       final entry = HubEntry(
         id: _nextId++,
         source: file,
-        parentName: parentName,
+        parentName: parent?.name,
+        parentId: parent?.id,
       );
+      if (ownedDir != null) entry.tempDirs.add(ownedDir);
       _entries.add(entry);
       added.add(entry);
     }
@@ -140,60 +147,103 @@ class FileHubState extends ChangeNotifier {
     return added;
   }
 
-  /// Stores bytes taken out of a container as a new entry.
+  /// A file already taken out of [parent], so it is not written out twice.
+  HubEntry? childOf(HubEntry parent, String name, int? size) => _entries
+      .where(
+        (e) =>
+            e.parentId == parent.id &&
+            e.name == name &&
+            e.localPath != null &&
+            (size == null || e.size == null || e.size == size),
+      )
+      .firstOrNull;
+
+  /// Stores bytes taken out of [parent] as a new entry.
   Future<HubEntry> addBytes(
     String name,
     Uint8List bytes, {
-    required String parentName,
+    required HubEntry parent,
     String? mimeType,
   }) async {
-    final path = await _scope.createFile(_tempName(name), bytes: bytes);
-    final added = await addFiles([
-      SharedFile(
-        path: path,
-        name: name,
-        mimeType: mimeType ?? MimeTypeHelper.getMimeType(name),
-      ),
-    ], parentName: parentName);
+    final existing = childOf(parent, name, bytes.length);
+    if (existing != null) {
+      select(existing);
+      return existing;
+    }
+    final dir = _newDir();
+    final path = await _scope.createFile('$dir/${_safe(name)}', bytes: bytes);
+    final added = await addFiles(
+      [
+        SharedFile(
+          path: path,
+          name: name,
+          mimeType: mimeType ?? MimeTypeHelper.getMimeType(name),
+        ),
+      ],
+      parent: parent,
+      ownedDir: dir,
+    );
     return added.single;
   }
 
-  /// Adds a file a viewer already wrote to a path from [reservePath].
+  /// Adds a file a viewer wrote into a dir from [reservePath] or
+  /// [reserveWorkDir]; the entry takes over [ownedDir].
   Future<HubEntry> addLocalFile(
     String path,
     String name, {
-    required String parentName,
+    required HubEntry parent,
+    required String ownedDir,
   }) async {
-    final added = await addFiles([
-      SharedFile(
-        path: path,
-        name: name,
-        mimeType: MimeTypeHelper.getMimeType(name),
-      ),
-    ], parentName: parentName);
+    final added = await addFiles(
+      [
+        SharedFile(
+          path: path,
+          name: name,
+          mimeType: MimeTypeHelper.getMimeType(name),
+        ),
+      ],
+      parent: parent,
+      ownedDir: ownedDir,
+    );
     return added.single;
   }
 
-  /// A tracked, empty temp file for a viewer to write into.
-  Future<String> reservePath(String name) => _scope.createFile(_tempName(name));
-
-  /// A fresh directory in the session dir; register files written there
-  /// with [trackTemp].
-  Future<String> reserveWorkDir() async {
-    final marker = await _scope.createFile('file_hub/${_nextId++}/.work');
-    return File(marker).parent.path;
+  /// An empty temp file for a viewer to write [name] into.
+  Future<HubTempPath> reservePath(String name) async {
+    final dir = _newDir();
+    final path = await _scope.createFile('$dir/${_safe(name)}');
+    return (dir: dir, path: path);
   }
 
-  Future<void> trackTemp(String absolutePath) async {
-    final session = (await TempFileManager.sessionDir).path;
-    if (absolutePath.startsWith(session)) {
-      _scope.track(absolutePath.substring(session.length + 1));
+  /// A fresh work dir for [owner]; the one it had before is dropped.
+  Future<HubTempPath> reserveWorkDir(HubEntry owner) async {
+    final previous = _workDirs.remove(owner.id);
+    if (previous != null) {
+      owner.tempDirs.remove(previous);
+      await _deleteUnshared(previous);
     }
+    final dir = _newDir();
+    final path = '${(await TempFileManager.sessionDir).path}/$dir';
+    await Directory(path).create(recursive: true);
+    _workDirs[owner.id] = dir;
+    owner.tempDirs.add(dir);
+    return (dir: dir, path: path);
   }
 
-  String _tempName(String name) {
+  final Map<int, String> _workDirs = {};
+
+  static const String _area = 'file_hub';
+
+  String _newDir() => '$_area/${_nextId++}';
+
+  static String _safe(String name) {
     final safe = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-    return 'file_hub/${_nextId++}/${safe.isEmpty ? 'file' : safe}';
+    return safe.isEmpty ? 'file' : safe;
+  }
+
+  Future<void> _deleteUnshared(String dir) async {
+    if (_entries.any((e) => e.tempDirs.contains(dir))) return;
+    await _scope.deleteDir(dir);
   }
 
   Future<void> _probe(HubEntry entry) async {
@@ -224,18 +274,47 @@ class FileHubState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// A local path for [entry]; a stream is copied once and reused after.
+  /// A path to read [entry] from without copying it: the file itself, or on
+  /// Android a descriptor onto the stream. Only a pipe-only provider forces
+  /// a copy. Not for writing or for other apps.
+  Future<String?> readablePath(HubEntry entry) async {
+    final existing = entry.localPath ?? entry.descriptor?.path;
+    if (existing != null) return existing;
+    final uri = entry.source.contentUri;
+    if (uri != null) {
+      final opened = await SharingService.instance.openDescriptor(uri);
+      if (opened != null) {
+        final current = entry.descriptor;
+        if (current != null || !_entries.contains(entry)) {
+          unawaited(SharingService.instance.closeDescriptor(opened));
+          return current?.path;
+        }
+        entry.descriptor = opened;
+        return opened.path;
+      }
+    }
+    return localPath(entry);
+  }
+
+  /// A real file for [entry]; a stream is copied once into the entry's own
+  /// temp dir and reused after.
   Future<String?> localPath(HubEntry entry) async {
     final existing = entry.localPath;
     if (existing != null) return existing;
     entry.busy = true;
     notifyListeners();
     try {
+      final dir = _newDir();
       final data = await SharingService.instance.materialize(
         SharedData.single(entry.source),
+        targetDir: '${(await TempFileManager.sessionDir).path}/$dir',
       );
       final path = data.firstFile?.path;
-      if (path != null && path.isNotEmpty) entry.localPath = path;
+      if (path != null && path.isNotEmpty) {
+        entry.tempDirs.add(dir);
+        if (!_entries.contains(entry)) await _deleteUnshared(dir);
+        entry.localPath = path;
+      }
       return entry.localPath;
     } finally {
       entry.busy = false;
@@ -244,7 +323,7 @@ class FileHubState extends ChangeNotifier {
   }
 
   Future<void> computeHash(HubEntry entry) async {
-    final path = await localPath(entry);
+    final path = await readablePath(entry);
     if (path == null) return;
     entry.busy = true;
     notifyListeners();
@@ -258,20 +337,36 @@ class FileHubState extends ChangeNotifier {
     }
   }
 
-  void remove(HubEntry entry) {
+  /// Drops [entry] with its descriptor and the copies no other entry uses.
+  Future<void> remove(HubEntry entry) async {
     _entries.remove(entry);
+    _workDirs.remove(entry.id);
     if (_selectedId == entry.id) _selectedId = null;
     notifyListeners();
+    _closeDescriptor(entry);
+    final dirs = entry.tempDirs.toList();
+    entry.tempDirs.clear();
+    for (final dir in dirs) {
+      await _deleteUnshared(dir);
+    }
+  }
+
+  void _closeDescriptor(HubEntry entry) {
+    final descriptor = entry.descriptor;
+    entry.descriptor = null;
+    if (descriptor != null) {
+      unawaited(SharingService.instance.closeDescriptor(descriptor));
+    }
   }
 
   /// Drops every file and the hub's temp copies, when the tool closes.
   Future<void> release() async {
+    _entries.forEach(_closeDescriptor);
     _entries.clear();
+    _workDirs.clear();
     _selectedId = null;
-    final scope = _scope;
-    _scope = TempFileManager.createScope();
     notifyListeners();
-    await scope.cleanTracked();
+    await _scope.deleteDir(_area);
   }
 }
 

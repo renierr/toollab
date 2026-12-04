@@ -23,6 +23,7 @@ class FastDropTool {
     descriptionL10n: (l10n) => l10n.toolDescFastDrop,
     shareTarget: const ShareTargetConfig(accept: ['*/*']),
     fileExtensions: const [],
+    readsDescriptorPaths: true,
     createPage: (sd) => FastDropPage(sharedData: sd),
     stateProviders: () => [
       ChangeNotifierProvider<FastDropState>(create: (_) => FastDropState()),

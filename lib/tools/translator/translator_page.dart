@@ -43,7 +43,7 @@ class _TranslatorPageState extends State<TranslatorPage> with DisposeCleanup {
         if (shared != null) return _state.loadSharedData(shared);
       }),
     );
-    final sharing = SharingService.instance.onSharedData.listen(
+    final sharing = SharingService.instance.onLocalSharedData.listen(
       _state.loadSharedData,
     );
     onDispose(sharing.cancel);

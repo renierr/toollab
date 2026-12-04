@@ -21,6 +21,7 @@ class TranslatorTool {
     nameL10n: (l10n) => l10n.toolNameTranslator,
     descriptionL10n: (l10n) => l10n.toolDescTranslator,
     shareTarget: const ShareTargetConfig(accept: ['text/*']),
+    readsDescriptorPaths: true,
     createPage: (sharedData) => TranslatorPage(sharedData: sharedData),
     onClose: (context) => context.read<TranslatorState>().release(),
     stateProviders: () => [

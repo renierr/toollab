@@ -151,6 +151,50 @@ function Register-OpenWithList {
   }
 }
 
+# File Hub opens any file, so every type lists ToolLab under "Open with" and
+# gets a File Hub verb; no type's default app changes.
+$AnyFileVerb = 'ToolLab.FileHub'
+
+function Register-AnyFile {
+  $exePath = Join-Path $InstallDir $ExeName
+  $sz = [Microsoft.Win32.RegistryValueKind]::String
+  Set-RegValues -Path "Software\Classes\Applications\$ExeName" -Values @{
+    'FriendlyAppName' = @{ Value = $AppName; Kind = $sz }
+  }
+  Set-RegValues -Path "Software\Classes\Applications\$ExeName\DefaultIcon" -Values @{
+    '(default)' = @{ Value = "$exePath,0"; Kind = $sz }
+  }
+  Set-RegValues -Path "Software\Classes\Applications\$ExeName\shell\open\command" -Values @{
+    '(default)' = @{ Value = "`"$exePath`" `"%1`""; Kind = $sz }
+  }
+  Set-RegValues -Path "Software\Classes\*\OpenWithList\$ExeName" -Values @{}
+  Set-RegValues -Path "Software\Classes\*\shell\$AnyFileVerb" -Values @{
+    'MUIVerb' = @{ Value = "Open in $AppName File Hub"; Kind = $sz }
+    'Icon'    = @{ Value = "$exePath,0"; Kind = $sz }
+  }
+  Set-RegValues -Path "Software\Classes\*\shell\$AnyFileVerb\command" -Values @{
+    '(default)' = @{ Value = "`"$exePath`" --tool=file-hub `"%1`""; Kind = $sz }
+  }
+  Write-Ok "Registered Open with and File Hub for all file types"
+}
+
+function Unregister-AnyFile {
+  foreach ($key in @(
+      "HKCU:\Software\Classes\Applications\$ExeName",
+      "HKCU:\Software\Classes\*\OpenWithList\$ExeName",
+      "HKCU:\Software\Classes\*\shell\$AnyFileVerb")) {
+    if (Test-LiteralPathKey $key) {
+      Remove-Item -LiteralPath $key -Recurse -Force
+    }
+  }
+  Write-Ok "Removed Open with and File Hub entries"
+}
+
+# Test-Path would read the '*' in these keys as a wildcard.
+function Test-LiteralPathKey([string] $key) {
+  return [bool](Get-Item -LiteralPath $key -ErrorAction SilentlyContinue)
+}
+
 function Register-UninstallEntry {
   $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$AppName"
   New-Item -Path $uninstallKey -Force | Out-Null
@@ -224,6 +268,7 @@ function Uninstall-All {
       }
     }
   }
+  Unregister-AnyFile
   # Remove uninstall entry
   $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$AppName"
   if (Test-Path $uninstallKey) {
@@ -253,7 +298,7 @@ function Install-All {
     exit 1
   }
   if (-not $Silent) {
-    $answer = Read-Host "Install $AppName to $InstallDir and register file associations (.pdf, .md, .markdown, .txt, images, tracker modules, audio files)? [Y/n]"
+    $answer = Read-Host "Install $AppName to $InstallDir and register file associations (.pdf, .md, .markdown, .txt, images, tracker modules, audio files; 'Open with' and File Hub for all files)? [Y/n]"
     if ($answer -ne '' -and $answer -notmatch '^[Yy]') {
       Write-Info "Install cancelled"
       exit 0
@@ -262,6 +307,7 @@ function Install-All {
   Install-Files
   Register-FileAssociations
   Register-OpenWithList
+  Register-AnyFile
   Install-StartMenuShortcut
   Register-UninstallEntry
   Write-Ok "$AppName installed to $InstallDir"

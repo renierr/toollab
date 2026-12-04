@@ -8,6 +8,7 @@ DEST="$HOME/.local/share/$APP_NAME"
 BIN_DIR="$HOME/.local/bin"
 BIN="$BIN_DIR/toollab"
 DESKTOP="$HOME/.local/share/applications/toollab.desktop"
+HUB_DESKTOP="$HOME/.local/share/applications/toollab-file-hub.desktop"
 ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
 
 VERSION=""
@@ -96,6 +97,21 @@ MimeType=application/pdf;text/plain;text/markdown;application/vnd.sqlite3;applic
 StartupWMClass=tool_lab
 EOF
   echo_ok "Desktop file created: $DESKTOP"
+
+  # Offered under "Open with" for these types; never made their default.
+  cat > "$HUB_DESKTOP" << EOF
+[Desktop Entry]
+Name=ToolLab File Hub
+Comment=Open any file in ToolLab
+Exec=$DEST/$EXE_NAME --tool=file-hub %F
+Icon=$icon_path
+Terminal=false
+Type=Application
+Categories=Utility;
+MimeType=application/octet-stream;message/rfc822;text/calendar;text/vcard;text/x-vcard;application/x-x509-ca-cert;application/x-pem-file;application/pkix-cert;application/gpx+xml;text/csv;text/tab-separated-values;application/json;application/xml;text/xml;text/html;application/zip;application/x-tar;application/gzip;application/x-compressed-tar;application/x-bzip2;application/x-xz;application/x-7z-compressed;application/vnd.rar;application/pdf;text/plain;text/markdown;application/vnd.sqlite3;application/x-sqlite3;image/png;image/jpeg;image/webp;image/bmp;image/gif;image/tiff;image/svg+xml;image/avif;image/heic;audio/mpeg;audio/ogg;audio/flac;audio/wav;audio/aac;audio/mp4;audio/opus;video/mp4;video/webm;video/x-matroska;video/quicktime;video/x-msvideo;application/msword;application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-excel;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.android.package-archive;
+StartupWMClass=tool_lab
+EOF
+  echo_ok "Desktop file created: $HUB_DESKTOP"
 }
 
 install_icon_resource() {
@@ -206,6 +222,7 @@ uninstall_all() {
     rm -f "$DESKTOP"
     echo_ok "Removed desktop file"
   fi
+  rm -f "$HUB_DESKTOP"
 
   if [ -f "$BIN" ]; then
     rm -f "$BIN"

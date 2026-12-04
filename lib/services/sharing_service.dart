@@ -7,6 +7,14 @@ import 'package:tool_lab/core/tool_registry.dart';
 import 'package:tool_lab/services/database_service.dart';
 import 'package:tool_lab/helpers/mime_type_helper.dart';
 
+/// An open Android file descriptor, readable through [path] in this process.
+class SharedDescriptor {
+  final int fd;
+  final String path;
+
+  const SharedDescriptor({required this.fd, required this.path});
+}
+
 class SharingService {
   static const _channel = MethodChannel('de.renier.tool_lab/sharing');
 
@@ -19,6 +27,11 @@ class SharingService {
 
   Stream<SharedFile> get onSharedFile => _sharedFileStreamController.stream;
   Stream<SharedData> get onSharedData => _sharedFilesStreamController.stream;
+
+  /// Shares whose files all have a local [SharedFile.path]; streamed ones
+  /// reach their tool through routing, copied or not as the tool needs.
+  Stream<SharedData> get onLocalSharedData =>
+      onSharedData.where((data) => !data.files.any((f) => f.needsCopy));
 
   SharingService._() {
     if (Platform.isAndroid) {
@@ -56,15 +69,30 @@ class SharingService {
   Future<SharedData?> getInitialSharedData() async {
     // 1. Check Windows / Desktop Startup Arguments
     if (startupArgs.isNotEmpty) {
+      // `--tool=<id>` (desktop "Open in File Hub" entries) skips the chooser.
+      const toolFlag = '--tool=';
+      final toolId = startupArgs
+          .where((a) => a.startsWith(toolFlag))
+          .map((a) => a.substring(toolFlag.length))
+          .firstOrNull;
+      final targetRoute = ToolRegistry.all
+          .where((t) => t.id == toolId)
+          .firstOrNull
+          ?.route;
       final files = <SharedFile>[];
-      for (final arg in startupArgs) {
+      for (final arg in startupArgs.where((a) => !a.startsWith(toolFlag))) {
         final file = File(arg);
         try {
           if (await file.exists()) {
             final name = file.path.split(Platform.pathSeparator).last;
             final mimeType = MimeTypeHelper.getMimeType(file.path);
             files.add(
-              SharedFile(path: file.path, name: name, mimeType: mimeType),
+              SharedFile(
+                path: file.path,
+                name: name,
+                mimeType: mimeType,
+                targetRoute: targetRoute,
+              ),
             );
           }
         } catch (e) {
@@ -98,8 +126,37 @@ class SharingService {
     return null;
   }
 
-  /// Copies streamed shares for tools that need a local file.
-  Future<SharedData> materialize(SharedData data) async {
+  /// Android: a seekable path onto [uri] without a copy, or null when the
+  /// provider only offers a pipe. Release it with [closeDescriptor].
+  Future<SharedDescriptor?> openDescriptor(String uri) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final result = await _channel.invokeMapMethod<String, Object?>(
+        'openDescriptor',
+        {'uri': uri},
+      );
+      if (result == null) return null;
+      return SharedDescriptor(
+        fd: result['fd']! as int,
+        path: result['path']! as String,
+      );
+    } catch (e) {
+      errorLog('[SharingService] Failed to open $uri: $e');
+      return null;
+    }
+  }
+
+  Future<void> closeDescriptor(SharedDescriptor descriptor) async {
+    try {
+      await _channel.invokeMethod('closeDescriptor', {'fd': descriptor.fd});
+    } catch (e) {
+      errorLog('[SharingService] Failed to close fd ${descriptor.fd}: $e');
+    }
+  }
+
+  /// Copies streamed shares for tools that need a local file, into
+  /// [targetDir] when given so the caller's temp cleanup covers the copy.
+  Future<SharedData> materialize(SharedData data, {String? targetDir}) async {
     if (!data.files.any((f) => f.needsCopy)) return data;
     final files = <SharedFile>[];
     for (final file in data.files) {
@@ -111,6 +168,7 @@ class SharingService {
         final path = await _channel.invokeMethod<String>('materialize', {
           'uri': file.contentUri,
           'name': file.name,
+          'targetDir': ?targetDir,
         });
         if (path == null) continue;
         files.add(

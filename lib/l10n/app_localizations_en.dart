@@ -18919,6 +18919,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String fileHubTooLarge(String size) {
+    return 'Too large for the built-in viewer ($size). Open it with another tool.';
+  }
+
+  @override
   String get fileHubViewerEmail => 'Email';
 
   @override

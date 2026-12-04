@@ -6914,6 +6914,7 @@
   "fileHubMimeMismatch": "Name und Inhalt passen nicht zusammen: sieht aus wie {mime}",
   "fileHubComputeHash": "SHA-256 berechnen",
   "fileHubParseFailed": "Datei konnte nicht gelesen werden: {error}",
+  "fileHubTooLarge": "Zu groß für die eingebaute Ansicht ({size}). Mit einem anderen Tool öffnen.",
   "fileHubViewerEmail": "E-Mail",
   "fileHubViewerArchive": "Archiv",
   "fileHubViewerCalendar": "Kalender",

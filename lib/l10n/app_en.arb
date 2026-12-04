@@ -8852,6 +8852,14 @@
       }
     }
   },
+  "fileHubTooLarge": "Too large for the built-in viewer ({size}). Open it with another tool.",
+  "@fileHubTooLarge": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "fileHubViewerEmail": "Email",
   "fileHubViewerArchive": "Archive",
   "fileHubViewerCalendar": "Calendar",

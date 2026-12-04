@@ -87,6 +87,13 @@ class TempFileScope {
     _tracked.remove(name);
   }
 
+  /// Deletes the session directory [name] with everything in it.
+  Future<void> deleteDir(String name) async {
+    final dir = Directory(_sessionPath(await TempFileManager.sessionDir, name));
+    if (await dir.exists()) await dir.delete(recursive: true);
+    _tracked.removeWhere((t) => t == name || t.startsWith('$name/'));
+  }
+
   Future<void> cleanTracked() async {
     for (final name in _tracked.toList()) {
       await _rawDeleteFile(name);
@@ -143,9 +150,7 @@ class TempFileManager {
   /// Creates a new session dir. Orphan cleanup runs in background.
   static Future<void> init() async {
     final base = await _base;
-    final sessionId = DateTime.now().millisecondsSinceEpoch.toString();
-    _sessionDir = Directory('${base.path}/$sessionId');
-    await _sessionDir!.create(recursive: true);
+    _sessionDir = await _openSession(base);
     unawaited(_cleanupOrphans(base));
   }
 
@@ -154,7 +159,9 @@ class TempFileManager {
   static Future<void> _cleanupOrphans(Directory base) async {
     try {
       await for (final entry in base.list()) {
-        if (entry is Directory && entry.path != _sessionDir?.path) {
+        if (entry is Directory &&
+            entry.path != _sessionDir?.path &&
+            !await _isLive(entry)) {
           unawaited(entry.delete(recursive: true));
         }
       }
@@ -163,13 +170,56 @@ class TempFileManager {
     }
   }
 
-  static Future<Directory> _createSession() async {
-    final base = await _base;
+  static Future<Directory> _createSession() => _base.then(_openSession);
+
+  static const String _lockName = '.lock';
+
+  /// Held while the process runs, so other processes of the app (Android
+  /// tool processes, a second desktop window) skip this session as live.
+  static RandomAccessFile? _sessionLock;
+
+  static Future<Directory> _openSession(Directory base) async {
     final dir = Directory(
-      '${base.path}/${DateTime.now().millisecondsSinceEpoch.toString()}',
+      '${base.path}/${DateTime.now().millisecondsSinceEpoch}_$pid',
     );
     await dir.create(recursive: true);
+    try {
+      final lock = await File(
+        '${dir.path}/$_lockName',
+      ).open(mode: FileMode.write);
+      await lock.lock(FileLock.exclusive);
+      _sessionLock = lock;
+    } catch (e) {
+      errorLog('TempFileManager: session lock failed: $e');
+    }
     return dir;
+  }
+
+  static Future<void> _releaseLock() async {
+    final lock = _sessionLock;
+    _sessionLock = null;
+    try {
+      await lock?.close();
+    } catch (_) {}
+  }
+
+  static Future<bool> _isLive(Directory dir) async {
+    final file = File('${dir.path}/$_lockName');
+    if (!await file.exists()) {
+      // A session from before locks existed, or one being created right now.
+      final age = DateTime.now().difference((await dir.stat()).modified);
+      return age < const Duration(minutes: 1);
+    }
+    RandomAccessFile? probe;
+    try {
+      probe = await file.open(mode: FileMode.append);
+      await probe.lock(FileLock.exclusive);
+      return false;
+    } catch (_) {
+      return true;
+    } finally {
+      await probe?.close();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -222,6 +272,7 @@ class TempFileManager {
   // ---------------------------------------------------------------------------
 
   static Future<void> cleanSession() async {
+    await _releaseLock();
     if (_sessionDir != null && await _sessionDir!.exists()) {
       await _sessionDir!.delete(recursive: true);
     }
@@ -232,11 +283,10 @@ class TempFileManager {
 
   static Future<void> cleanAll() async {
     _globalTracked.clear();
+    final own = _sessionDir;
     _sessionDir = null;
-    if (_baseDir != null && await _baseDir!.exists()) {
-      await _baseDir!.delete(recursive: true);
-    }
-    _baseDir = null;
+    await _releaseLock();
+    if (own != null && await own.exists()) await own.delete(recursive: true);
     await init();
   }
 }
