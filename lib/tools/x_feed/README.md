@@ -210,6 +210,7 @@ Share and save stream the file into the tool's `TempFileScope` first, then use
   and otherwise moves to the toolbar's refresh button (`XTimelineView.onToolbar`), which
   a full-width post leaves nothing to the right of.
 - Esc on a post (or one of its media tiles) moves to the refresh button on every platform.
+- Esc on the refresh button leaves the tool, like the back button.
 - Shift+Down / Shift+Up scroll the feed smoothly by a fifth of the viewport without
   moving the focus, for reading long posts; holding the keys keeps scrolling.
 - Letter keys (`XKeys`, ignored with Ctrl / Alt / Meta held or while typing):
