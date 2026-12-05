@@ -169,7 +169,8 @@ class _FileManagerEntryListState extends State<FileManagerEntryList>
       onKeyEvent: _onKey,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final itemExtent = constraints.isCompact ? 88.0 : 72.0;
+          final isCompact = constraints.isCompact;
+          final itemExtent = isCompact ? 88.0 : 72.0;
           final notifyExtent = widget.onItemExtentChanged;
           if (notifyExtent != null) {
             WidgetsBinding.instance.addPostFrameCallback(
@@ -191,12 +192,14 @@ class _FileManagerEntryListState extends State<FileManagerEntryList>
           return ListView.builder(
             controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
+            scrollCacheExtent: const ScrollCacheExtent.pixels(500),
             itemExtent: itemExtent,
             itemCount: state.entries.length,
             itemBuilder: (context, index) {
               final entry = state.entries[index];
               return FileManagerEntryTile(
                 entry: entry,
+                isCompact: isCompact,
                 onOpen: widget.onOpen,
                 onOpenWithSystem: widget.onOpenWithSystem,
                 onShare: widget.onShare,

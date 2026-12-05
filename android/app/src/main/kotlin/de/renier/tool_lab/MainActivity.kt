@@ -310,10 +310,11 @@ open class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    // A TV reports UI_MODE_TYPE_TELEVISION; phones and tablets never do.
+    // A TV reports UI_MODE_TYPE_TELEVISION or Leanback; phones and tablets never do.
     private fun isTelevisionDisplay(): Boolean {
         val uiMode = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
-        return uiMode == Configuration.UI_MODE_TYPE_TELEVISION
+        return uiMode == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

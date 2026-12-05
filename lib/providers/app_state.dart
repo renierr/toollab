@@ -18,7 +18,7 @@ class AppState extends ChangeNotifier {
 
   final SettingsService _settingsService;
 
-  AppState(this._settingsService) {
+  AppState(this._settingsService, {bool? isTelevision}) {
     _themeMode = _settingsService.getThemeMode();
     _locale = _settingsService.getLocale();
     _compactMode = _settingsService.getCompactMode();
@@ -34,7 +34,11 @@ class AppState extends ChangeNotifier {
     _syncUserId = _settingsService.getSyncUserId();
     _syncLastSynced = _settingsService.getSyncLastSynced();
     _loadPersistedState();
-    _detectTelevision();
+    if (isTelevision != null) {
+      _isTelevision = isTelevision;
+    } else {
+      _detectTelevision();
+    }
     for (final tool in ToolRegistry.all) {
       final factory = tool.syncDelegateFactory;
       if (factory != null) registerSyncDelegate(factory());

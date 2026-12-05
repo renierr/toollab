@@ -12,6 +12,7 @@ import 'package:tool_lab/services/background_task_service.dart';
 import 'package:tool_lab/services/database_service.dart';
 import 'package:tool_lab/services/settings_service.dart';
 import 'package:tool_lab/services/sharing_service.dart';
+import 'package:tool_lab/services/tv_service.dart';
 import 'package:tool_lab/theme/theme.dart';
 
 void main(List<String> args) async {
@@ -43,13 +44,14 @@ class _ToolLabBootstrapState extends State<ToolLabBootstrap> {
 
   Future<void> _bootstrap() async {
     try {
-      // The temp dir and the database are independent round trips to storage,
-      // so they run together instead of adding up.
+      // Startup I/O runs together instead of adding up.
       final settingsFuture = DatabaseService.instance.database.then(
         (_) => SettingsService.init(),
       );
+      final tvFuture = TvService.isTelevision();
       await TempFileManager.init();
       final settingsService = await settingsFuture;
+      final isTelevision = await tvFuture;
       final toolProviders = ToolRegistry.all
           .map((t) => t.stateProviders)
           .where((f) => f != null)
@@ -58,7 +60,7 @@ class _ToolLabBootstrapState extends State<ToolLabBootstrap> {
       unawaited(BackgroundTaskService.init());
       if (!mounted) return;
       setState(() {
-        _appState = AppState(settingsService);
+        _appState = AppState(settingsService, isTelevision: isTelevision);
         _toolProviders = toolProviders;
       });
     } catch (e) {

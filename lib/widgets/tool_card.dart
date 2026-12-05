@@ -11,6 +11,7 @@ class ToolCard extends StatelessWidget {
   final VoidCallback onTap;
   final bool compact;
   final bool autofocus;
+  final double? cardWidth;
 
   const ToolCard({
     super.key,
@@ -18,10 +19,16 @@ class ToolCard extends StatelessWidget {
     required this.onTap,
     this.compact = false,
     this.autofocus = false,
+    this.cardWidth,
   });
+
+  Widget _content(double width) => compact
+      ? ToolCardCompact(tool: tool, cardWidth: width)
+      : ToolCardNormal(tool: tool, cardWidth: width);
 
   @override
   Widget build(BuildContext context) {
+    final fixedWidth = cardWidth;
     return FocusOutline(
       onTap: onTap,
       onLongPress: () => context.read<AppState>().toggleFavorite(tool.id),
@@ -31,13 +38,12 @@ class ToolCard extends StatelessWidget {
         child: InkWell(
           autofocus: autofocus,
           onTap: onTap,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return compact
-                  ? ToolCardCompact(tool: tool, cardWidth: constraints.maxWidth)
-                  : ToolCardNormal(tool: tool, cardWidth: constraints.maxWidth);
-            },
-          ),
+          child: fixedWidth != null
+              ? _content(fixedWidth)
+              : LayoutBuilder(
+                  builder: (context, constraints) =>
+                      _content(constraints.maxWidth),
+                ),
         ),
       ),
     );

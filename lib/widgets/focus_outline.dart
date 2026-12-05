@@ -50,22 +50,29 @@ class FocusOutline extends StatefulWidget {
 class _FocusOutlineState extends State<FocusOutline> {
   bool _focused = false;
   bool _showRing = false;
+  bool _listening = false;
   Timer? _longPressTimer;
   bool _activationKeyDown = false;
   bool _longPressFired = false;
 
-  @override
-  void initState() {
-    super.initState();
+  void _attachListeners() {
+    if (_listening) return;
+    _listening = true;
     FocusManager.instance.addListener(_syncHighlightMode);
     KeyboardNavigation.active.addListener(_syncHighlightMode);
+  }
+
+  void _detachListeners() {
+    if (!_listening) return;
+    _listening = false;
+    KeyboardNavigation.active.removeListener(_syncHighlightMode);
+    FocusManager.instance.removeListener(_syncHighlightMode);
   }
 
   @override
   void dispose() {
     _cancelLongPressTimer();
-    KeyboardNavigation.active.removeListener(_syncHighlightMode);
-    FocusManager.instance.removeListener(_syncHighlightMode);
+    _detachListeners();
     super.dispose();
   }
 
@@ -140,7 +147,12 @@ class _FocusOutlineState extends State<FocusOutline> {
 
   void _handleFocusChange(bool focused) {
     if (focused == _focused) return;
-    if (!focused) _cancelLongPressTimer();
+    if (focused) {
+      _attachListeners();
+    } else {
+      _detachListeners();
+      _cancelLongPressTimer();
+    }
     _focused = focused;
     _showRing = focused && _isKeyboardFocus() && _ownsPrimaryFocus;
     setState(() {});

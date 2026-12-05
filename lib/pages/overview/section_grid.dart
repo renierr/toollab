@@ -9,6 +9,7 @@ class SectionGrid extends StatelessWidget {
   final List<ToolModel> sectionTools;
   final int crossAxisCount;
   final bool compact;
+  final double cardWidth;
   final double childAspectRatio;
 
   /// Gives the first card initial focus, so a remote starts on the tools.
@@ -19,6 +20,7 @@ class SectionGrid extends StatelessWidget {
     required this.sectionTools,
     required this.crossAxisCount,
     required this.compact,
+    required this.cardWidth,
     required this.childAspectRatio,
     this.autofocusFirst = false,
   });
@@ -39,6 +41,7 @@ class SectionGrid extends StatelessWidget {
           return ToolCard(
             tool: tool,
             compact: compact,
+            cardWidth: cardWidth,
             autofocus: autofocusFirst && index == 0,
             onTap: () {
               context.read<AppState>().recordToolUsage(tool.id);

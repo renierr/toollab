@@ -35,9 +35,10 @@ class _OverviewPageState extends State<OverviewPage> with DisposeCleanup {
     return 4;
   }
 
-  double _childAspectRatio(bool compact, double width) {
-    final crossAxisCount = _crossAxisCount(width);
-    final cardWidth = (width - 32 - (crossAxisCount - 1) * 12) / crossAxisCount;
+  double _cardWidth(int crossAxisCount, double width) =>
+      (width - 32 - (crossAxisCount - 1) * 12) / crossAxisCount;
+
+  double _childAspectRatio(bool compact, double cardWidth) {
     final targetHeight = compact ? 76.0 : 155.0;
     return cardWidth / targetHeight;
   }
@@ -136,8 +137,11 @@ class _OverviewPageState extends State<OverviewPage> with DisposeCleanup {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final crossAxisCount = _crossAxisCount(constraints.maxWidth);
+            final cardWidth = _cardWidth(crossAxisCount, constraints.maxWidth);
+            final childAspectRatio = _childAspectRatio(compact, cardWidth);
 
             return CustomScrollView(
+              scrollCacheExtent: const ScrollCacheExtent.pixels(500),
               slivers: [
                 SliverToBoxAdapter(
                   child: Padding(
@@ -178,10 +182,8 @@ class _OverviewPageState extends State<OverviewPage> with DisposeCleanup {
                       crossAxisCount: crossAxisCount,
                       compact: compact,
                       autofocusFirst: tvMode,
-                      childAspectRatio: _childAspectRatio(
-                        compact,
-                        constraints.maxWidth,
-                      ),
+                      cardWidth: cardWidth,
+                      childAspectRatio: childAspectRatio,
                     ),
                   ...orderedSections
                       .map((entry) {
@@ -219,10 +221,8 @@ class _OverviewPageState extends State<OverviewPage> with DisposeCleanup {
                               compact: compact,
                               autofocusFirst:
                                   tvMode && section.id == firstOpenSectionId,
-                              childAspectRatio: _childAspectRatio(
-                                compact,
-                                constraints.maxWidth,
-                              ),
+                              cardWidth: cardWidth,
+                              childAspectRatio: childAspectRatio,
                             ),
                           SliverToBoxAdapter(
                             child: SizedBox(

@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:tool_lab/helpers/smooth_scroll.dart';
 import 'package:tool_lab/services/foreground_runtime_service.dart';
 import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/widgets/focus_outline.dart';
@@ -119,6 +122,7 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     FocusManager.instance.removeListener(_triggerFocusRepaint);
+    _moveFocus.cancelPendingScroll();
     _fallbackFocusNode.dispose();
     _focusRepaint.dispose();
     super.dispose();
@@ -158,10 +162,22 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
       key == LogicalKeyboardKey.select;
 
   void _onPointerDown(PointerDownEvent event) {
+    _moveFocus.cancelPendingScroll();
     if (!widget.enabled && _keyboardFocusActive) {
       _keyboardFocusActive = false;
       _publishKeyboardNavigation();
       _focusRepaint.value++;
+    }
+  }
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is PointerScrollEvent) {
+      _moveFocus.cancelPendingScroll();
+      if (!widget.enabled && _keyboardFocusActive) {
+        _keyboardFocusActive = false;
+        _publishKeyboardNavigation();
+        _focusRepaint.value++;
+      }
     }
   }
 
@@ -181,6 +197,18 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
 
   bool _shouldRepaintOnScroll(BuildContext? scrollContext) {
     if (!widget.enabled && !_keyboardFocusActive) return false;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null ||
+        identical(primary, _fallbackFocusNode) ||
+        primary is FocusScopeNode) {
+      return false;
+    }
+    final primaryContext = primary.context;
+    if (primaryContext == null || !primaryContext.mounted) return false;
+    // FocusOutline paints its own ring inside the scrolled item's layer.
+    if (primaryContext.findAncestorWidgetOfExactType<FocusOutline>() != null) {
+      return false;
+    }
     // Typing/caret movement inside a TextField scrolls its inner EditableText
     // without moving the decorated field box.
     if (scrollContext != null &&
@@ -227,19 +255,31 @@ class _TvNavigationScopeState extends State<TvNavigationScope> {
               child: Listener(
                 behavior: HitTestBehavior.translucent,
                 onPointerDown: _onPointerDown,
+                onPointerSignal: _onPointerSignal,
                 child: Focus(
                   focusNode: _fallbackFocusNode,
                   autofocus: true,
-                  child: CustomPaint(
+                  child: Stack(
                     key: _paintKey,
-                    foregroundPainter: _GlobalFocusRingPainter(
-                      paintKey: _paintKey,
-                      fallbackFocusNode: _fallbackFocusNode,
-                      isKeyboardFocusActive: () =>
-                          widget.enabled || _keyboardFocusActive,
-                      repaint: _focusRepaint,
-                    ),
-                    child: widget.child,
+                    fit: StackFit.passthrough,
+                    children: [
+                      widget.child,
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _GlobalFocusRingPainter(
+                                paintKey: _paintKey,
+                                fallbackFocusNode: _fallbackFocusNode,
+                                isKeyboardFocusActive: () =>
+                                    widget.enabled || _keyboardFocusActive,
+                                repaint: _focusRepaint,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -283,6 +323,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
   final FocusNode fallbackFocusNode;
   final BuildContext Function() scopeContext;
   final VoidCallback onMovedOrScrolled;
+  final SmoothScrollTarget _smoothScroll = SmoothScrollTarget();
 
   _MoveFocusAction({
     required this.isTvMode,
@@ -290,6 +331,8 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
     required this.scopeContext,
     required this.onMovedOrScrolled,
   });
+
+  void cancelPendingScroll() => _smoothScroll.reset();
 
   @override
   bool isEnabled(_MoveFocusIntent intent) {
@@ -311,16 +354,18 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
 
     if (direction == TraversalDirection.left ||
         direction == TraversalDirection.right) {
+      final cache = _FocusPassCache.fromRoot(scopeContext());
       if (_focusInDirectionSkippingContainers(
         primary,
         direction,
         fallbackFocusNode,
+        cache,
       )) {
         _ensureFocusedVisible();
         onMovedOrScrolled();
         return;
       }
-      if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode)) {
+      if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode, cache)) {
         _ensureFocusedVisible();
         onMovedOrScrolled();
       }
@@ -336,7 +381,9 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
       return;
     }
 
-    if (_isContainerOrRegionFocus(primary, fallbackFocusNode)) {
+    final cache = _FocusPassCache.fromRoot(scopeContext());
+
+    if (cache.isContainer(primary, fallbackFocusNode)) {
       final scope = primary is FocusScopeNode
           ? primary
           : (primary.nearestScope ?? FocusManager.instance.rootScope);
@@ -346,6 +393,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
             scope,
             scrollable,
             fallbackFocusNode,
+            cache,
           )) {
         _scrollVertical(scrollable, direction);
         onMovedOrScrolled();
@@ -355,6 +403,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
         primary,
         direction,
         fallbackFocusNode,
+        cache,
       )) {
         _ensureFocusedVisible();
         onMovedOrScrolled();
@@ -364,7 +413,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
         onMovedOrScrolled();
         return;
       }
-      if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode)) {
+      if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode, cache)) {
         _ensureFocusedVisible();
         onMovedOrScrolled();
       }
@@ -378,6 +427,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
           scrollable,
           direction,
           fallbackFocusNode,
+          cache,
         )) {
       if (_scrollVertical(scrollable, direction)) {
         onMovedOrScrolled();
@@ -389,6 +439,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
       primary,
       direction,
       fallbackFocusNode,
+      cache,
     )) {
       _ensureFocusedVisible();
       onMovedOrScrolled();
@@ -400,7 +451,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
       return;
     }
 
-    if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode)) {
+    if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode, cache)) {
       _ensureFocusedVisible();
       onMovedOrScrolled();
       return;
@@ -427,21 +478,56 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
         context.findAncestorWidgetOfExactType<Slider>() != null;
   }
 
-  static void _ensureFocusedVisible() {
+  void _ensureFocusedVisible() {
     final focusedContext = FocusManager.instance.primaryFocus?.context;
     if (focusedContext == null || !focusedContext.mounted) return;
-    if (Scrollable.maybeOf(focusedContext) == null) return;
-    Scrollable.ensureVisible(
-      focusedContext,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-    );
-    Scrollable.ensureVisible(
-      focusedContext,
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    final scrollable = Scrollable.maybeOf(focusedContext);
+    if (scrollable == null || !scrollable.mounted) return;
+    final scrollBox = scrollable.context.findRenderObject();
+    final targetBox = focusedContext.findRenderObject();
+    if (scrollBox is! RenderBox ||
+        !scrollBox.attached ||
+        !scrollBox.hasSize ||
+        targetBox is! RenderBox ||
+        !targetBox.attached ||
+        !targetBox.hasSize) {
+      return;
+    }
+    final viewportRect = scrollBox.localToGlobal(Offset.zero) & scrollBox.size;
+    final targetRect = targetBox.localToGlobal(Offset.zero) & targetBox.size;
+    final horizontal =
+        scrollable.axisDirection == AxisDirection.left ||
+        scrollable.axisDirection == AxisDirection.right;
+    final ScrollPositionAlignmentPolicy policy;
+    if (horizontal) {
+      if (targetRect.left < viewportRect.left) {
+        policy = ScrollPositionAlignmentPolicy.keepVisibleAtStart;
+      } else if (targetRect.right > viewportRect.right) {
+        policy = ScrollPositionAlignmentPolicy.keepVisibleAtEnd;
+      } else {
+        return;
+      }
+    } else {
+      if (targetRect.top < viewportRect.top) {
+        policy = ScrollPositionAlignmentPolicy.keepVisibleAtStart;
+      } else if (targetRect.bottom > viewportRect.bottom) {
+        policy = ScrollPositionAlignmentPolicy.keepVisibleAtEnd;
+      } else {
+        return;
+      }
+    }
+    _smoothScroll.reset();
+    unawaited(
+      Scrollable.ensureVisible(
+        focusedContext,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        alignmentPolicy: policy,
+      ),
     );
   }
 
-  static bool _scrollVertical(
+  bool _scrollVertical(
     ScrollableState? scrollable,
     TraversalDirection direction, {
     bool page = false,
@@ -459,13 +545,13 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
         ? (position.viewportDimension * 0.85).clamp(_scrollStep, 1200.0)
         : _scrollStep;
     final delta = direction == TraversalDirection.down ? step : -step;
-    final target = (position.pixels + delta).clamp(
-      position.minScrollExtent,
-      position.maxScrollExtent,
+    return _smoothScroll.scrollBy(
+      position,
+      delta,
+      duration: page
+          ? const Duration(milliseconds: 220)
+          : const Duration(milliseconds: 150),
     );
-    if ((target - position.pixels).abs() < 0.5) return false;
-    position.jumpTo(target);
-    return true;
   }
 
   static bool _canScrollInDirection(
@@ -486,20 +572,26 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
     FocusNode primary,
     TraversalDirection direction,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
-    final rows = _RowSnapshot.take(primary, direction, fallbackFocusNode);
+    final rows = _RowSnapshot.take(
+      primary,
+      direction,
+      fallbackFocusNode,
+      cache,
+    );
     if (!primary.focusInDirection(direction)) return false;
     // Focus changes otherwise land in a microtask, after these checks.
     FocusManager.instance.applyFocusChangesIfNeeded();
     var next = FocusManager.instance.primaryFocus;
     if (next != null && _isInertTile(next)) {
-      next = _enterInertTile(next, fallbackFocusNode) ?? next;
+      next = _enterInertTile(next, fallbackFocusNode, cache) ?? next;
     }
     if (next == null ||
         identical(next, primary) ||
-        _isContainerOrRegionFocus(primary, fallbackFocusNode) &&
-            _isContainerOrRegionFocus(next, fallbackFocusNode)) {
-      if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode)) {
+        cache.isContainer(primary, fallbackFocusNode) &&
+            cache.isContainer(next, fallbackFocusNode)) {
+      if (_focusOutOfBandTarget(primary, direction, fallbackFocusNode, cache)) {
         return true;
       }
       if (!identical(next, primary) && primary.canRequestFocus) {
@@ -517,10 +609,10 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
   static FocusNode? _enterInertTile(
     FocusNode tile,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
     for (final node in tile.traversalDescendants) {
-      if (!node.canRequestFocus ||
-          _isContainerOrRegionFocus(node, fallbackFocusNode)) {
+      if (!node.canRequestFocus || cache.isContainer(node, fallbackFocusNode)) {
         continue;
       }
       node.requestFocus();
@@ -554,6 +646,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
     FocusScopeNode scope,
     ScrollableState scrollable,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
     final scrollContext = scrollable.context;
     final scrollBox = scrollContext.findRenderObject();
@@ -563,7 +656,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
     final viewportRect = scrollBox.localToGlobal(Offset.zero) & scrollBox.size;
     for (final node in scope.traversalDescendants) {
       if (!node.canRequestFocus || node.context == null) continue;
-      if (_isContainerOrRegionFocus(node, fallbackFocusNode)) continue;
+      if (cache.isContainer(node, fallbackFocusNode)) continue;
       if (!_isDescendantOf(node.context!, scrollContext)) continue;
       final rect = _nodeGlobalRect(node);
       if (rect != null && rect.overlaps(viewportRect)) {
@@ -578,6 +671,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
     ScrollableState scrollable,
     TraversalDirection direction,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
     final primaryContext = primary.context;
     final scrollContext = scrollable.context;
@@ -596,7 +690,7 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
 
     for (final node in scope.traversalDescendants) {
       if (node == primary || !node.canRequestFocus) continue;
-      if (_isContainerOrRegionFocus(node, fallbackFocusNode)) continue;
+      if (cache.isContainer(node, fallbackFocusNode)) continue;
       final nodeContext = node.context;
       if (nodeContext == null || !nodeContext.mounted) continue;
       if (_isDescendantOf(nodeContext, primaryContext) ||
@@ -630,7 +724,10 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
   static List<FocusNode> _collectFocusableLeaves(
     FocusNode primary,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
+    final cached = cache.leavesFor(primary);
+    if (cached != null) return cached;
     final result = <FocusNode>[];
     final visited = <FocusNode>{};
     // Inside a dialog or sheet, app-wide overlays below the barrier are not
@@ -658,12 +755,13 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
         final route = ModalRoute.of(ctx);
         if (route != null && !route.isCurrent) continue;
         if (route == null && inPopup) continue;
-        if (_isContainerOrRegionFocus(node, fallbackFocusNode)) continue;
+        if (cache.isContainer(node, fallbackFocusNode)) continue;
         result.add(node);
       }
     }
 
     visitScope(FocusManager.instance.rootScope);
+    cache.storeLeaves(primary, result);
     return result;
   }
 
@@ -671,11 +769,16 @@ class _MoveFocusAction extends Action<_MoveFocusIntent> {
     FocusNode primary,
     TraversalDirection direction,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
     final primaryContext = primary.context;
     final primaryRect = _nodeGlobalRect(primary);
     if (primaryContext == null || primaryRect == null) return false;
-    final candidates = _collectFocusableLeaves(primary, fallbackFocusNode);
+    final candidates = _collectFocusableLeaves(
+      primary,
+      fallbackFocusNode,
+      cache,
+    );
     if (candidates.isEmpty) return false;
 
     FocusNode? best;
@@ -965,7 +1068,68 @@ class FocusTargetNode extends FocusNode {
   FocusTargetNode({super.debugLabel});
 }
 
-bool _isContainerOrRegionFocus(FocusNode node, FocusNode fallbackFocusNode) {
+/// Per-keystroke cache avoiding repeated element-tree walks for scrollables
+/// and container checks across the same focus move.
+class _FocusPassCache {
+  final Set<Element> _scrollableAncestors;
+  final Map<FocusNode, bool> _containerFlags = {};
+  FocusNode? _leavesPrimary;
+  List<FocusNode>? _leaves;
+
+  _FocusPassCache._(this._scrollableAncestors);
+
+  factory _FocusPassCache.fromRoot(BuildContext? root) {
+    final ancestors = <Element>{};
+    if (root != null && root.mounted) {
+      void visit(Element element) {
+        final widget = element.widget;
+        if (widget is Offstage && widget.offstage) return;
+        if (widget is Visibility && !widget.visible) return;
+        if (element is StatefulElement && element.state is ScrollableState) {
+          element.visitAncestorElements(ancestors.add);
+        }
+        element.visitChildren(visit);
+      }
+
+      root.visitChildElements(visit);
+    }
+    return _FocusPassCache._(ancestors);
+  }
+
+  bool isContainer(FocusNode node, FocusNode fallbackFocusNode) {
+    return _containerFlags.putIfAbsent(
+      node,
+      () => _isContainerOrRegionFocus(
+        node,
+        fallbackFocusNode,
+        scrollableAncestors: _scrollableAncestors,
+      ),
+    );
+  }
+
+  List<FocusNode>? leavesFor(FocusNode primary) =>
+      identical(_leavesPrimary, primary) ? _leaves : null;
+
+  void storeLeaves(FocusNode primary, List<FocusNode> leaves) {
+    _leavesPrimary = primary;
+    _leaves = leaves;
+  }
+}
+
+bool _hasFocusableDescendant(FocusNode node) {
+  for (final child in node.children) {
+    if (child.skipTraversal) continue;
+    if (child.canRequestFocus && child is! FocusScopeNode) return true;
+    if (_hasFocusableDescendant(child)) return true;
+  }
+  return false;
+}
+
+bool _isContainerOrRegionFocus(
+  FocusNode node,
+  FocusNode fallbackFocusNode, {
+  Set<Element>? scrollableAncestors,
+}) {
   if (node is FocusTargetNode) return !node.canRequestFocus;
   if (node is FocusScopeNode ||
       identical(node, fallbackFocusNode) ||
@@ -975,10 +1139,12 @@ bool _isContainerOrRegionFocus(FocusNode node, FocusNode fallbackFocusNode) {
   final context = node.context;
   if (context == null || !context.mounted) return true;
   if (_isSelectableRegionFocus(context)) return true;
-  if (node.traversalDescendants.any((d) => d.canRequestFocus)) return true;
-  if (context.findAncestorStateOfType<EditableTextState>() == null &&
-      _containsScrollable(context)) {
-    return true;
+  if (node.children.isNotEmpty && _hasFocusableDescendant(node)) return true;
+  if (context.findAncestorStateOfType<EditableTextState>() == null) {
+    final hasScrollable = scrollableAncestors != null
+        ? scrollableAncestors.contains(context)
+        : _containsScrollable(context);
+    if (hasScrollable) return true;
   }
   return false;
 }
@@ -1033,6 +1199,7 @@ class _RowSnapshot {
     FocusNode primary,
     TraversalDirection direction,
     FocusNode fallbackFocusNode,
+    _FocusPassCache cache,
   ) {
     if (direction != TraversalDirection.up &&
         direction != TraversalDirection.down) {
@@ -1046,6 +1213,7 @@ class _RowSnapshot {
     for (final node in _MoveFocusAction._collectFocusableLeaves(
       primary,
       fallbackFocusNode,
+      cache,
     )) {
       final nodeContext = node.context!;
       if ((ModalRoute.of(nodeContext) == null) != primaryIsOverlay ||

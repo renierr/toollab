@@ -139,11 +139,11 @@ void main() {
         expect(scrollController.offset, 0.0);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pump();
+        await tester.pumpAndSettle();
         expect(scrollController.offset, greaterThan(0.0));
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-        await tester.pump();
+        await tester.pumpAndSettle();
         expect(scrollController.offset, 0.0);
       }
     },
@@ -195,11 +195,11 @@ void main() {
       expect(scrollController.offset, 0.0);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(scrollController.offset, greaterThan(0.0));
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(scrollController.offset, 0.0);
     },
   );

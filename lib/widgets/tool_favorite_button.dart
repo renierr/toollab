@@ -15,8 +15,7 @@ class ToolFavoriteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appState = context.watch<AppState>();
-    final isFav = appState.isFavorite(toolId);
+    final isFav = context.select<AppState, bool>((s) => s.isFavorite(toolId));
     return Focus(
       canRequestFocus: false,
       descendantsAreFocusable: false,
@@ -29,7 +28,7 @@ class ToolFavoriteButton extends StatelessWidget {
               ? AppTheme.favoriteStar
               : Theme.of(context).colorScheme.onSurface.withAlpha(100),
         ),
-        onPressed: () => appState.toggleFavorite(toolId),
+        onPressed: () => context.read<AppState>().toggleFavorite(toolId),
         visualDensity: VisualDensity.compact,
         tooltip: isFav ? 'Remove from favorites' : 'Add to favorites',
       ),
