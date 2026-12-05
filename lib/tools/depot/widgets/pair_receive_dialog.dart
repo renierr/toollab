@@ -80,10 +80,12 @@ class _PairReceiveDialogState<T> extends State<PairReceiveDialog<T>>
         return;
       }
       _receiver = receiver;
-      setState(
-        () =>
-            _qr = QrCodec.encodePng(receiver.payload(widget.fields), size: 480),
+      final qr = await QrCodec.encodePng(
+        receiver.payload(widget.fields),
+        size: 480,
       );
+      if (!mounted) return;
+      setState(() => _qr = qr);
       final result = await widget.onReceived(await receiver.received);
       if (mounted) Navigator.of(context).pop(result);
     } catch (e) {

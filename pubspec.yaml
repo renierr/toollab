@@ -25,7 +25,7 @@ dependencies:
     sdk: flutter
   intl: any
   provider: ^6.1.2
-  go_router: ^18.1.4
+  go_router: ^18.1.5
   http: ^1.6.0
   rhttp:
     path: ./packages/rhttp
@@ -42,14 +42,14 @@ dependencies:
   path_provider: ^2.1.3
   path: ^1.9.0
   # SleepFlacCodec loads the libFLAC this plugin bundles; check it still ships on upgrade.
-  flutter_soloud: ^5.3.0
+  flutter_soloud: ^5.5.1
   # Local fork of nfc_manager 4.4.0 without the Kotlin Gradle Plugin
   # (packages/nfc_manager/VENDOR.md).
   nfc_manager:
     path: ./packages/nfc_manager
   nfc_manager_ndef: ^1.1.0
-  pdfrx: ^3.0.2
-  pdfrx_engine: ^0.9.5
+  pdfrx: ^3.2.0
+  pdfrx_engine: ^0.10.0
   # Local fork of desktop_drop 0.8.4: only android/build.gradle differs
   # (AGP 9 built-in Kotlin fix, see note there). Re-check on upstream update.
   desktop_drop:
@@ -66,7 +66,7 @@ dependencies:
   crypto: ^3.0.7
   ffi: ^2.1.4
   pdfium_dart: ^0.4.4
-  flutter_zxing: ^3.1.1
+  flutter_zxing: ^4.0.0
   google_mlkit_document_scanner: ^0.7.2
   google_mlkit_barcode_scanning: ^1.0.3
   google_mlkit_subject_segmentation: ^0.3.2
@@ -74,25 +74,25 @@ dependencies:
   geolocator: ^14.0.3
   google_mlkit_text_recognition: ^1.0.3
   google_mlkit_entity_extraction: ^1.0.3
-  flutter_onnxruntime: ^1.8.3
+  flutter_onnxruntime: ^1.10.0
   google_mlkit_genai_prompt:
     path: ./packages/google_mlkit_genai_prompt
-  docx_creator: ^1.2.7
+  docx_creator: ^2.0.0
   html: ^0.15.7
   html2md: ^1.3.2
   xml: ^7.0.1
   universal_ble: ^3.1.0
-  flutter_classic_bluetooth: ^1.7.4
+  flutter_classic_bluetooth: ^1.7.7
   record: ^7.1.1
   dbus: ^0.7.14
   yaml: ^3.1.3
   ftpconnect: ^3.0.0
-  dart_smb2: ^0.4.1
+  dart_smb2: ^0.5.2
   flutter_secure_storage: ^11.2.0
   re_editor: ^0.10.0
   re_highlight: ^0.0.3
-  health_connector: ^3.9.4
-  health_connector_core: ^3.9.2
+  health_connector: ^3.15.0
+  health_connector_core: ^3.14.0
   workmanager: ^0.10.7
   wifi_scan: ^0.5.0
   cryptography: ^2.9.0
@@ -119,7 +119,7 @@ dependencies:
   # (packages/whisper_ggml/VENDOR.md).
   whisper_ggml:
     path: ./packages/whisper_ggml
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -156,4 +156,4 @@ flutter_launcher_icons:
   adaptive_icon_foreground: "assets/logo/logo.png"
 
 dependency_overrides:
-  xml: ^7.0.1
+  xml: ^7.2.0

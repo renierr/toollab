@@ -46,7 +46,9 @@ class _XPairReceiveDialogState extends State<XPairReceiveDialog>
         return;
       }
       _receiver = receiver;
-      setState(() => _qr = QrCodec.encodePng(receiver.payload, size: 480));
+      final qr = await QrCodec.encodePng(receiver.payload, size: 480);
+      if (!mounted) return;
+      setState(() => _qr = qr);
       final session = await receiver.session;
       if (mounted) Navigator.of(context).pop(session);
     } catch (e) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,7 @@ class _QrCreateTabState extends State<QrCreateTab> with DisposeCleanup {
   QrContentType _type = QrContentType.text;
   Uint8List? _png;
   String? _error;
+  int _encodeSeq = 0;
 
   @override
   void initState() {
@@ -38,6 +40,7 @@ class _QrCreateTabState extends State<QrCreateTab> with DisposeCleanup {
   Color get _accent => QrCodeTool.config.accentColor;
 
   void _onPayloadChanged(String payload) {
+    final seq = ++_encodeSeq;
     if (payload.isEmpty) {
       setState(() {
         _png = null;
@@ -45,13 +48,19 @@ class _QrCreateTabState extends State<QrCreateTab> with DisposeCleanup {
       });
       return;
     }
+    unawaited(_encodePayload(payload, seq));
+  }
+
+  Future<void> _encodePayload(String payload, int seq) async {
     try {
-      final bytes = QrCodec.encodePng(payload);
+      final bytes = await QrCodec.encodePng(payload);
+      if (!mounted || seq != _encodeSeq) return;
       setState(() {
         _png = bytes;
         _error = null;
       });
     } catch (e) {
+      if (!mounted || seq != _encodeSeq) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
         _png = null;
