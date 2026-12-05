@@ -26,7 +26,6 @@ import 'package:tool_lab/services/foreground_runtime_service.dart';
 import 'package:tool_lab/core/app_route_observer.dart';
 import 'package:tool_lab/services/sharing_service.dart';
 import 'package:tool_lab/widgets/desktop_navigation_scope.dart';
-import 'package:tool_lab/widgets/focus_outline.dart';
 import 'package:tool_lab/widgets/tv_navigation_scope.dart';
 import 'package:tool_lab/widgets/tool_chooser_dialog.dart';
 import 'package:tool_lab/tools/gps_location_store/gps_info_page.dart';
@@ -324,13 +323,6 @@ class _ToolLabAppState extends State<ToolLabApp> with WidgetsBindingObserver {
               : Stack(children: [content, ..._toolOverlays]),
         );
         final useTvNav = appState.tvMode;
-        if (!useTvNav && KeyboardNavigation.active.value) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && !context.read<AppState>().tvMode) {
-              KeyboardNavigation.active.value = false;
-            }
-          });
-        }
         return LegacyMaterialBridge(
           child: useTvNav
               ? TvNavigationScope(enabled: true, child: stacked)

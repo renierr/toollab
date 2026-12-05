@@ -1,13 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tool_lab/helpers/smooth_scroll.dart';
 import 'package:tool_lab/services/foreground_runtime_service.dart';
+import 'package:tool_lab/widgets/focus_outline.dart';
 
-/// Lightweight non-TV root scope: routes hardware media keys and smoothly
-/// scrolls the active vertical [Scrollable] on unhandled arrow/page keys,
-/// without TV focus rings, directional MediaQuery overrides, or scroll-frame
-/// listeners.
+/// Lightweight non-TV root scope: drives [KeyboardNavigation.active] so
+/// [FocusOutline] highlights focused cards/posts during keyboard navigation,
+/// routes hardware media keys, moves directional focus or smoothly scrolls on
+/// unhandled arrow/page keys, and avoids root scroll listeners or overlays.
 class DesktopNavigationScope extends StatefulWidget {
   final Widget child;
 
@@ -19,14 +22,18 @@ class DesktopNavigationScope extends StatefulWidget {
 
 class _DesktopNavigationScopeState extends State<DesktopNavigationScope> {
   static const Map<ShortcutActivator, Intent> _shortcuts = {
-    SingleActivator(LogicalKeyboardKey.arrowUp): _DesktopScrollIntent(-1),
-    SingleActivator(LogicalKeyboardKey.arrowDown): _DesktopScrollIntent(1),
-    SingleActivator(LogicalKeyboardKey.pageUp): _DesktopScrollIntent(
-      -1,
+    SingleActivator(LogicalKeyboardKey.arrowUp): _DesktopArrowIntent(
+      TraversalDirection.up,
+    ),
+    SingleActivator(LogicalKeyboardKey.arrowDown): _DesktopArrowIntent(
+      TraversalDirection.down,
+    ),
+    SingleActivator(LogicalKeyboardKey.pageUp): _DesktopArrowIntent(
+      TraversalDirection.up,
       page: true,
     ),
-    SingleActivator(LogicalKeyboardKey.pageDown): _DesktopScrollIntent(
-      1,
+    SingleActivator(LogicalKeyboardKey.pageDown): _DesktopArrowIntent(
+      TraversalDirection.down,
       page: true,
     ),
     SingleActivator(LogicalKeyboardKey.mediaPlayPause): _DesktopMediaIntent(
@@ -46,22 +53,69 @@ class _DesktopNavigationScopeState extends State<DesktopNavigationScope> {
   };
 
   final SmoothScrollTarget _smoothScroll = SmoothScrollTarget();
-  late final _DesktopScrollAction _scrollAction = _DesktopScrollAction(
+  late final _DesktopArrowAction _arrowAction = _DesktopArrowAction(
     scopeContext: () => context,
     smoothScroll: _smoothScroll,
   );
   final _DesktopMediaAction _mediaAction = _DesktopMediaAction();
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleHardwareKey);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) KeyboardNavigation.active.value = false;
+    });
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
     _smoothScroll.reset();
-    _scrollAction.clearCache();
+    _arrowAction.clearCache();
     super.dispose();
   }
 
+  bool _handleHardwareKey(KeyEvent event) {
+    if (event is KeyDownEvent && _isNavigationKey(event.logicalKey)) {
+      if (event.logicalKey != LogicalKeyboardKey.tab &&
+          _isPrimaryFocusEditingText()) {
+        return false;
+      }
+      if (!KeyboardNavigation.active.value) {
+        KeyboardNavigation.active.value = true;
+      }
+    }
+    return false;
+  }
+
+  static bool _isPrimaryFocusEditingText() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    return ctx != null &&
+        ctx.mounted &&
+        ctx.findAncestorStateOfType<EditableTextState>() != null;
+  }
+
+  static bool _isNavigationKey(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.tab ||
+      key == LogicalKeyboardKey.arrowUp ||
+      key == LogicalKeyboardKey.arrowDown ||
+      key == LogicalKeyboardKey.arrowLeft ||
+      key == LogicalKeyboardKey.arrowRight ||
+      key == LogicalKeyboardKey.pageUp ||
+      key == LogicalKeyboardKey.pageDown ||
+      key == LogicalKeyboardKey.home ||
+      key == LogicalKeyboardKey.end ||
+      key == LogicalKeyboardKey.keyJ ||
+      key == LogicalKeyboardKey.keyK ||
+      key == LogicalKeyboardKey.select;
+
   void _onPointerDown(PointerDownEvent event) {
     _smoothScroll.reset();
-    _scrollAction.clearCache();
+    _arrowAction.clearCache();
+    if (KeyboardNavigation.active.value) {
+      KeyboardNavigation.active.value = false;
+    }
   }
 
   void _onPointerSignal(PointerSignalEvent event) {
@@ -74,7 +128,7 @@ class _DesktopNavigationScopeState extends State<DesktopNavigationScope> {
       shortcuts: _shortcuts,
       child: Actions(
         actions: <Type, Action<Intent>>{
-          _DesktopScrollIntent: _scrollAction,
+          _DesktopArrowIntent: _arrowAction,
           _DesktopMediaIntent: _mediaAction,
         },
         child: Listener(
@@ -105,23 +159,22 @@ class _DesktopMediaAction extends Action<_DesktopMediaIntent> {
   }
 }
 
-class _DesktopScrollIntent extends Intent {
-  final int direction;
+class _DesktopArrowIntent extends Intent {
+  final TraversalDirection direction;
   final bool page;
 
-  const _DesktopScrollIntent(this.direction, {this.page = false});
+  const _DesktopArrowIntent(this.direction, {this.page = false});
 }
 
-class _DesktopScrollAction extends Action<_DesktopScrollIntent> {
+class _DesktopArrowAction extends Action<_DesktopArrowIntent> {
+  static const double _tallEdgeSlack = 24.0;
+
   final BuildContext Function() scopeContext;
   final SmoothScrollTarget smoothScroll;
   FocusNode? _cachedPrimary;
   ScrollableState? _cachedScrollable;
 
-  _DesktopScrollAction({
-    required this.scopeContext,
-    required this.smoothScroll,
-  });
+  _DesktopArrowAction({required this.scopeContext, required this.smoothScroll});
 
   void clearCache() {
     _cachedPrimary = null;
@@ -129,7 +182,7 @@ class _DesktopScrollAction extends Action<_DesktopScrollIntent> {
   }
 
   @override
-  bool isEnabled(_DesktopScrollIntent intent) {
+  bool isEnabled(_DesktopArrowIntent intent) {
     final primary = FocusManager.instance.primaryFocus;
     final ctx = primary?.context;
     if (ctx == null || !ctx.mounted) return true;
@@ -138,21 +191,134 @@ class _DesktopScrollAction extends Action<_DesktopScrollIntent> {
   }
 
   @override
-  void invoke(_DesktopScrollIntent intent) {
+  void invoke(_DesktopArrowIntent intent) {
     final primary = FocusManager.instance.primaryFocus;
+    final direction = intent.direction;
+    final deltaSign = direction == TraversalDirection.down ? 1 : -1;
+
+    if (intent.page) {
+      _scroll(primary, deltaSign, page: true);
+      return;
+    }
+
+    // When a real control has focus (e.g. a post/article card), let arrows step
+    // to the next focusable control unless the focused item still extends past
+    // the viewport edge in the scroll direction.
+    if (primary != null &&
+        primary is! FocusScopeNode &&
+        !primary.skipTraversal &&
+        primary.canRequestFocus) {
+      final scrollable = _resolveVerticalScrollable(primary, scopeContext());
+      if (scrollable != null &&
+          _focusedExtendsBeyondViewport(primary, scrollable, direction) &&
+          _canScrollInDirection(scrollable, direction)) {
+        _scrollPosition(scrollable.position, deltaSign, page: false);
+        return;
+      }
+
+      if (primary.focusInDirection(direction)) {
+        FocusManager.instance.applyFocusChangesIfNeeded();
+        final next = FocusManager.instance.primaryFocus;
+        if (next != null && !identical(next, primary)) {
+          _ensureFocusedVisible(next);
+          return;
+        }
+      }
+
+      if (scrollable != null && _canScrollInDirection(scrollable, direction)) {
+        _scrollPosition(scrollable.position, deltaSign, page: false);
+      }
+      return;
+    }
+
+    _scroll(primary, deltaSign, page: false);
+  }
+
+  void _scroll(FocusNode? primary, int deltaSign, {required bool page}) {
     final scrollable = _resolveVerticalScrollable(primary, scopeContext());
     if (scrollable == null) return;
-    final position = scrollable.position;
-    final step = intent.page
+    _scrollPosition(scrollable.position, deltaSign, page: page);
+  }
+
+  void _scrollPosition(
+    ScrollPosition position,
+    int deltaSign, {
+    required bool page,
+  }) {
+    final step = page
         ? (position.viewportDimension * 0.85).clamp(200.0, 1200.0)
         : (position.viewportDimension * 0.16).clamp(100.0, 220.0);
     smoothScroll.scrollBy(
       position,
-      intent.direction * step,
-      duration: intent.page
+      deltaSign * step,
+      duration: page
           ? const Duration(milliseconds: 220)
           : const Duration(milliseconds: 160),
     );
+  }
+
+  void _ensureFocusedVisible(FocusNode focused) {
+    final focusedContext = focused.context;
+    if (focusedContext == null || !focusedContext.mounted) return;
+    final scrollable = Scrollable.maybeOf(focusedContext);
+    if (scrollable == null || !scrollable.mounted) return;
+    final scrollBox = scrollable.context.findRenderObject();
+    final targetBox = focusedContext.findRenderObject();
+    if (scrollBox is! RenderBox ||
+        !scrollBox.attached ||
+        !scrollBox.hasSize ||
+        targetBox is! RenderBox ||
+        !targetBox.attached ||
+        !targetBox.hasSize) {
+      return;
+    }
+    final viewportRect = scrollBox.localToGlobal(Offset.zero) & scrollBox.size;
+    final targetRect = targetBox.localToGlobal(Offset.zero) & targetBox.size;
+    final ScrollPositionAlignmentPolicy policy;
+    if (targetRect.top < viewportRect.top) {
+      policy = ScrollPositionAlignmentPolicy.keepVisibleAtStart;
+    } else if (targetRect.bottom > viewportRect.bottom) {
+      policy = ScrollPositionAlignmentPolicy.keepVisibleAtEnd;
+    } else {
+      return;
+    }
+    smoothScroll.reset();
+    unawaited(
+      Scrollable.ensureVisible(
+        focusedContext,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        alignmentPolicy: policy,
+      ),
+    );
+  }
+
+  static bool _focusedExtendsBeyondViewport(
+    FocusNode primary,
+    ScrollableState scrollable,
+    TraversalDirection direction,
+  ) {
+    final primaryContext = primary.context;
+    if (primaryContext == null || !primaryContext.mounted) return false;
+    final scrollBox = scrollable.context.findRenderObject();
+    final targetBox = primaryContext.findRenderObject();
+    if (scrollBox is! RenderBox ||
+        !scrollBox.attached ||
+        !scrollBox.hasSize ||
+        targetBox is! RenderBox ||
+        !targetBox.attached ||
+        !targetBox.hasSize) {
+      return false;
+    }
+    final viewportRect = scrollBox.localToGlobal(Offset.zero) & scrollBox.size;
+    final targetRect = targetBox.localToGlobal(Offset.zero) & targetBox.size;
+    return switch (direction) {
+      TraversalDirection.down =>
+        targetRect.bottom > viewportRect.bottom + _tallEdgeSlack,
+      TraversalDirection.up =>
+        targetRect.top < viewportRect.top - _tallEdgeSlack,
+      _ => false,
+    };
   }
 
   ScrollableState? _resolveVerticalScrollable(
@@ -216,6 +382,20 @@ class _DesktopScrollAction extends Action<_DesktopScrollIntent> {
 
     searchRoot.visitChildElements(visit);
     return match;
+  }
+
+  static bool _canScrollInDirection(
+    ScrollableState scrollable,
+    TraversalDirection direction,
+  ) {
+    if (!_canScroll(scrollable)) return false;
+    final position = scrollable.position;
+    return switch (direction) {
+      TraversalDirection.down =>
+        position.pixels < position.maxScrollExtent - 0.5,
+      TraversalDirection.up => position.pixels > position.minScrollExtent + 0.5,
+      _ => false,
+    };
   }
 
   static bool _canScroll(ScrollableState? state) {
