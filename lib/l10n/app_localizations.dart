@@ -33630,6 +33630,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No defaults yet'**
   String get fileHubSettingsNoDefaults;
+
+  /// No description provided for @wifiHeatmapScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get wifiHeatmapScan;
+
+  /// No description provided for @wifiHeatmapToggleHeatmap.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle heatmap'**
+  String get wifiHeatmapToggleHeatmap;
+
+  /// No description provided for @wifiHeatmapClearSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear samples'**
+  String get wifiHeatmapClearSamples;
+
+  /// No description provided for @wifiHeatmapAndroidOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'WiFi scanning is only supported on Android.'**
+  String get wifiHeatmapAndroidOnly;
+
+  /// No description provided for @wifiHeatmapSelectNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Select network'**
+  String get wifiHeatmapSelectNetwork;
+
+  /// No description provided for @wifiHeatmapTapCellToSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a cell to sample'**
+  String get wifiHeatmapTapCellToSample;
+
+  /// No description provided for @wifiHeatmapSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Samples: {count}'**
+  String wifiHeatmapSamples(int count);
+
+  /// No description provided for @wifiHeatmapSignalPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get wifiHeatmapSignalPoor;
+
+  /// No description provided for @wifiHeatmapSignalFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get wifiHeatmapSignalFair;
+
+  /// No description provided for @wifiHeatmapSignalGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get wifiHeatmapSignalGood;
+
+  /// No description provided for @compassSimulation.
+  ///
+  /// In en, this message translates to:
+  /// **'SIMULATION'**
+  String get compassSimulation;
+
+  /// No description provided for @compassSimulatedDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'SIMULATED (DEMO)'**
+  String get compassSimulatedDemo;
+
+  /// No description provided for @compassActivateSensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate Sensors'**
+  String get compassActivateSensors;
+
+  /// No description provided for @compassActivateSimulation.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate Simulation'**
+  String get compassActivateSimulation;
+
+  /// No description provided for @compassSwipeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe horizontally on dial to turn'**
+  String get compassSwipeHint;
 }
 
 class _AppLocalizationsDelegate

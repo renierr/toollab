@@ -19188,4 +19188,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fileHubSettingsNoDefaults => 'No defaults yet';
+
+  @override
+  String get wifiHeatmapScan => 'Scan';
+
+  @override
+  String get wifiHeatmapToggleHeatmap => 'Toggle heatmap';
+
+  @override
+  String get wifiHeatmapClearSamples => 'Clear samples';
+
+  @override
+  String get wifiHeatmapAndroidOnly =>
+      'WiFi scanning is only supported on Android.';
+
+  @override
+  String get wifiHeatmapSelectNetwork => 'Select network';
+
+  @override
+  String get wifiHeatmapTapCellToSample => 'Tap a cell to sample';
+
+  @override
+  String wifiHeatmapSamples(int count) {
+    return 'Samples: $count';
+  }
+
+  @override
+  String get wifiHeatmapSignalPoor => 'Poor';
+
+  @override
+  String get wifiHeatmapSignalFair => 'Fair';
+
+  @override
+  String get wifiHeatmapSignalGood => 'Good';
+
+  @override
+  String get compassSimulation => 'SIMULATION';
+
+  @override
+  String get compassSimulatedDemo => 'SIMULATED (DEMO)';
+
+  @override
+  String get compassActivateSensors => 'Activate Sensors';
+
+  @override
+  String get compassActivateSimulation => 'Activate Simulation';
+
+  @override
+  String get compassSwipeHint => 'Swipe horizontally on dial to turn';
 }

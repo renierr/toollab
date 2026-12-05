@@ -19,12 +19,6 @@ class WifiHeatmapPage extends StatefulWidget {
 
 class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
   @override
-  void initState() {
-    super.initState();
-    onDispose(() {});
-  }
-
-  @override
   Widget build(BuildContext context) {
     final state = context.watch<WifiHeatmapState>();
     final l10n = AppLocalizations.of(context);
@@ -36,7 +30,7 @@ class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
       actions: [
         IconButton(
           icon: const Icon(Icons.wifi_find_outlined),
-          tooltip: 'Scan',
+          tooltip: l10n.wifiHeatmapScan,
           onPressed: state.scanning ? null : state.scan,
         ),
         IconButton(
@@ -45,12 +39,12 @@ class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
                 ? Icons.grid_on_outlined
                 : Icons.grid_off_outlined,
           ),
-          tooltip: 'Toggle heatmap',
+          tooltip: l10n.wifiHeatmapToggleHeatmap,
           onPressed: () => state.toggleHeatmap(!state.showHeatmap),
         ),
         IconButton(
           icon: const Icon(Icons.delete_outline),
-          tooltip: 'Clear samples',
+          tooltip: l10n.wifiHeatmapClearSamples,
           onPressed: state.samples.isEmpty ? null : state.clearSamples,
         ),
       ],
@@ -60,7 +54,7 @@ class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                'WiFi scanning is only supported on Android.',
+                l10n.wifiHeatmapAndroidOnly,
                 style: theme.textTheme.bodyMedium,
               ),
             ),
@@ -82,7 +76,7 @@ class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
                   child: DropdownButton<String>(
                     isExpanded: true,
                     value: state.selectedSsid,
-                    hint: const Text('Select network'),
+                    hint: Text(l10n.wifiHeatmapSelectNetwork),
                     items: _buildNetworkItems(state.scanned),
                     onChanged: (v) {
                       if (v != null) state.selectNetwork(v);
@@ -117,15 +111,24 @@ class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
             padding: const EdgeInsets.all(8),
             child: Row(
               children: [
-                _legendDot(AppTheme.accentRed, 'Poor'),
+                _LegendDot(
+                  color: AppTheme.accentRed,
+                  label: l10n.wifiHeatmapSignalPoor,
+                ),
                 const SizedBox(width: 8),
-                _legendDot(AppTheme.accentAmber, 'Fair'),
+                _LegendDot(
+                  color: AppTheme.accentAmber,
+                  label: l10n.wifiHeatmapSignalFair,
+                ),
                 const SizedBox(width: 8),
-                _legendDot(AppTheme.accentGreen, 'Good'),
+                _LegendDot(
+                  color: AppTheme.accentGreen,
+                  label: l10n.wifiHeatmapSignalGood,
+                ),
                 const Spacer(),
-                const Text('Tap a cell to sample'),
+                Text(l10n.wifiHeatmapTapCellToSample),
                 const SizedBox(width: 12),
-                Text('Samples: ${state.samples.length}'),
+                Text(l10n.wifiHeatmapSamples(state.samples.length)),
               ],
             ),
           ),
@@ -155,8 +158,16 @@ class _WifiHeatmapPageState extends State<WifiHeatmapPage> with DisposeCleanup {
     }
     return list;
   }
+}
 
-  Widget _legendDot(Color color, String label) {
+class _LegendDot extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendDot({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

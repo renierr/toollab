@@ -19330,4 +19330,54 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get fileHubSettingsNoDefaults => 'Noch keine Standards';
+
+  @override
+  String get wifiHeatmapScan => 'Scannen';
+
+  @override
+  String get wifiHeatmapToggleHeatmap => 'Heatmap umschalten';
+
+  @override
+  String get wifiHeatmapClearSamples => 'Messwerte löschen';
+
+  @override
+  String get wifiHeatmapAndroidOnly =>
+      'WLAN-Scan wird nur unter Android unterstützt.';
+
+  @override
+  String get wifiHeatmapSelectNetwork => 'Netzwerk auswählen';
+
+  @override
+  String get wifiHeatmapTapCellToSample =>
+      'Tippen Sie auf eine Zelle, um einen Messwert zu erfassen';
+
+  @override
+  String wifiHeatmapSamples(int count) {
+    return 'Messwerte: $count';
+  }
+
+  @override
+  String get wifiHeatmapSignalPoor => 'Schlecht';
+
+  @override
+  String get wifiHeatmapSignalFair => 'Mittel';
+
+  @override
+  String get wifiHeatmapSignalGood => 'Gut';
+
+  @override
+  String get compassSimulation => 'SIMULATION';
+
+  @override
+  String get compassSimulatedDemo => 'SIMULIERT (DEMO)';
+
+  @override
+  String get compassActivateSensors => 'Sensoren aktivieren';
+
+  @override
+  String get compassActivateSimulation => 'Simulation aktivieren';
+
+  @override
+  String get compassSwipeHint =>
+      'Horizontal auf der Wähscheibe wischen, um zu drehen';
 }

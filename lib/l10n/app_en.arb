@@ -8989,5 +8989,25 @@
   "fileHubSettingsRemoteImagesHint": "Off keeps senders from seeing when you open a mail",
   "fileHubSettingsDefaults": "Defaults by type",
   "fileHubSettingsDefaultsHint": "Set with the star next to a handler",
-  "fileHubSettingsNoDefaults": "No defaults yet"
+  "fileHubSettingsNoDefaults": "No defaults yet",
+  "wifiHeatmapScan": "Scan",
+  "wifiHeatmapToggleHeatmap": "Toggle heatmap",
+  "wifiHeatmapClearSamples": "Clear samples",
+  "wifiHeatmapAndroidOnly": "WiFi scanning is only supported on Android.",
+  "wifiHeatmapSelectNetwork": "Select network",
+  "wifiHeatmapTapCellToSample": "Tap a cell to sample",
+  "wifiHeatmapSamples": "Samples: {count}",
+  "@wifiHeatmapSamples": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "wifiHeatmapSignalPoor": "Poor",
+  "wifiHeatmapSignalFair": "Fair",
+  "wifiHeatmapSignalGood": "Good",
+  "compassSimulation": "SIMULATION",
+  "compassSimulatedDemo": "SIMULATED (DEMO)",
+  "compassActivateSensors": "Activate Sensors",
+  "compassActivateSimulation": "Activate Simulation",
+  "compassSwipeHint": "Swipe horizontally on dial to turn"
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:tool_lab/core/tool_page_state.dart';
 import 'package:tool_lab/l10n/app_localizations.dart';
 import 'package:tool_lab/theme/theme.dart';
 import 'package:tool_lab/widgets/status_badge.dart';
@@ -20,7 +21,7 @@ class CompassPage extends StatefulWidget {
   State<CompassPage> createState() => _CompassPageState();
 }
 
-class _CompassPageState extends State<CompassPage> {
+class _CompassPageState extends State<CompassPage> with DisposeCleanup {
   @override
   void initState() {
     super.initState();
@@ -40,74 +41,6 @@ class _CompassView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
-    // Build the interactive dial wrapper.
-    // Captures horizontal drag updates to rotate the dial when simulation is active.
-    Widget buildDial() {
-      Widget dial = CompassDial(
-        heading: state.heading,
-        pitch: state.pitch,
-        roll: state.roll,
-      );
-
-      if (state.useSimulation) {
-        dial = GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragUpdate: (details) {
-            final double delta = details.primaryDelta ?? 0.0;
-            // Dragging right increases heading, dragging left decreases it
-            state.adjustSimulatedHeading(-delta * 0.4);
-          },
-          child: dial,
-        );
-      }
-
-      return dial;
-    }
-
-    // Large heading readout showing degrees and cardinal direction (e.g. 214° SW)
-    Widget buildReadout() {
-      final heading = state.heading;
-      final direction = _getCardinalDirection(heading, l10n);
-
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '${heading.toStringAsFixed(0)}°',
-                style: theme.textTheme.displayMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                direction,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.accentRed,
-                ),
-              ),
-            ],
-          ),
-          if (state.useSimulation) ...[
-            const SizedBox(height: 4),
-            StatusBadge(
-              label: state.isHardwareSupported
-                  ? 'SIMULATION'
-                  : 'SIMULATED (DEMO)',
-              color: AppTheme.accentAmber,
-              icon: Icons.science_outlined,
-            ),
-          ],
-        ],
-      );
-    }
-
     return ToolLayout(
       title: CompassTool.config.localizedName(l10n),
       fullscreen: false,
@@ -120,8 +53,8 @@ class _CompassView extends StatelessWidget {
                   : Icons.sensors_outlined,
             ),
             tooltip: state.useSimulation
-                ? 'Activate Sensors'
-                : 'Activate Simulation',
+                ? l10n.compassActivateSensors
+                : l10n.compassActivateSimulation,
             onPressed: () {
               state.toggleSimulation(!state.useSimulation);
             },
@@ -139,14 +72,14 @@ class _CompassView extends StatelessWidget {
           child: Column(
             children: [
               const SizedBox(height: 16),
-              buildReadout(),
+              _CompassReadout(state: state, l10n: l10n),
               const SizedBox(height: 8),
-              buildDial(),
+              _CompassDial(state: state),
               const CompassLevelIndicator(),
               if (state.useSimulation) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Swipe horizontally on dial to turn',
+                  l10n.compassSwipeHint,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontStyle: FontStyle.italic,
@@ -171,14 +104,14 @@ class _CompassView extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      buildReadout(),
+                      _CompassReadout(state: state, l10n: l10n),
                       const SizedBox(height: 8),
-                      SizedBox(height: 250, child: buildDial()),
+                      SizedBox(height: 250, child: _CompassDial(state: state)),
                       const SizedBox(height: 8),
                       const CompassLevelIndicator(),
                       if (state.useSimulation)
                         Text(
-                          'Swipe horizontally on dial to turn',
+                          l10n.compassSwipeHint,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                             fontStyle: FontStyle.italic,
@@ -208,9 +141,88 @@ class _CompassView extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CompassDial extends StatelessWidget {
+  final CompassState state;
+
+  const _CompassDial({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget dial = CompassDial(
+      heading: state.heading,
+      pitch: state.pitch,
+      roll: state.roll,
+    );
+
+    if (state.useSimulation) {
+      dial = GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragUpdate: (details) {
+          final double delta = details.primaryDelta ?? 0.0;
+          state.adjustSimulatedHeading(-delta * 0.4);
+        },
+        child: dial,
+      );
+    }
+
+    return dial;
+  }
+}
+
+class _CompassReadout extends StatelessWidget {
+  final CompassState state;
+  final AppLocalizations l10n;
+
+  const _CompassReadout({required this.state, required this.l10n});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final heading = state.heading;
+    final direction = _getCardinalDirection(heading, l10n);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              '${heading.toStringAsFixed(0)}°',
+              style: theme.textTheme.displayMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              direction,
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppTheme.accentRed,
+              ),
+            ),
+          ],
+        ),
+        if (state.useSimulation) ...[
+          const SizedBox(height: 4),
+          StatusBadge(
+            label: state.isHardwareSupported
+                ? l10n.compassSimulation
+                : l10n.compassSimulatedDemo,
+            color: AppTheme.accentAmber,
+            icon: Icons.science_outlined,
+          ),
+        ],
+      ],
+    );
+  }
 
   String _getCardinalDirection(double degrees, AppLocalizations l10n) {
-    // Standard 8-point compass mapping
     final double d = (degrees + 22.5) % 360;
     final int index = (d / 45).floor();
 

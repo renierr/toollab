@@ -6989,5 +6989,25 @@
   "fileHubSettingsRemoteImagesHint": "Aus verhindert, dass Absender sehen, wann du eine Mail öffnest",
   "fileHubSettingsDefaults": "Standards nach Typ",
   "fileHubSettingsDefaultsHint": "Mit dem Stern neben einer Option festlegen",
-  "fileHubSettingsNoDefaults": "Noch keine Standards"
+  "fileHubSettingsNoDefaults": "Noch keine Standards",
+  "wifiHeatmapScan": "Scannen",
+  "wifiHeatmapToggleHeatmap": "Heatmap umschalten",
+  "wifiHeatmapClearSamples": "Messwerte löschen",
+  "wifiHeatmapAndroidOnly": "WLAN-Scan wird nur unter Android unterstützt.",
+  "wifiHeatmapSelectNetwork": "Netzwerk auswählen",
+  "wifiHeatmapTapCellToSample": "Tippen Sie auf eine Zelle, um einen Messwert zu erfassen",
+  "wifiHeatmapSamples": "Messwerte: {count}",
+  "@wifiHeatmapSamples": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "wifiHeatmapSignalPoor": "Schlecht",
+  "wifiHeatmapSignalFair": "Mittel",
+  "wifiHeatmapSignalGood": "Gut",
+  "compassSimulation": "SIMULATION",
+  "compassSimulatedDemo": "SIMULIERT (DEMO)",
+  "compassActivateSensors": "Sensoren aktivieren",
+  "compassActivateSimulation": "Simulation aktivieren",
+  "compassSwipeHint": "Horizontal auf der Wähscheibe wischen, um zu drehen"
 }
